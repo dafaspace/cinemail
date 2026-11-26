@@ -77,6 +77,9 @@ html, body { height: 100%; overflow-x: clip; overscroll-behavior-x: none; }
   --bg:              #0d0d1a;
   --surface:         #13131f;
   --surface2:        #1a1a2e;
+  /* Пустая часть звезды (#132, обзор 9 нояб): прежний тёмно-серый давал 1.46:1 на окне, а шкале оценки,
+     как любому элементу управления, нужно 3:1. #666675 - 3.26:1 на --surface, 3.42:1 на --bg. */
+  --star-empty:      #666675;
   --primary:         #F5C518;
   --primary-dark:    #d4a900;
   --primary-soft:    rgba(245,197,24,0.1);
@@ -261,6 +264,9 @@ html, body { overscroll-behavior-x: none; }
    Android, которая мигала поверх кнопки до нашей. Ответ на нажатие уже даёт .is-pressed (ниже),
    поэтому системная подсветка лишняя. Свойство наследуется, так что одно правило покрывает всё. */
 html { -webkit-tap-highlight-color: transparent; }
+/* Долгое нажатие на кнопку не выделяет надпись и не поднимает меню «Скопировать» (правило портфеля, 11 нояб,
+   «Taps: no blue flash»). Текст для чтения остаётся выделяемым. */
+button, canvas { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 html, body, .overlay, .modal, .modal-sheet, #account-modal-sheet, #inbox-list { overflow-x: clip; }
 /* An invisible 44x44 floor around any control that is visually smaller. Layout does
    not move: the pseudo-element is absolutely positioned and centred on the button, so
@@ -323,28 +329,30 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   color: #111;
   width: 100%;
 }
-.btn-primary:hover { background: var(--primary-dark); }
+/* Подсветка наведения - только там, где есть мышь (#140, #150): на iPhone :hover залипал после касания
+   и держался до следующего нажатия. */
+@media (hover: hover) { .btn-primary:hover { background: var(--primary-dark); } }
 
 .btn-accent {
   background: var(--accent);
   color: var(--on-accent);   /* never white on --accent: 2.98:1 (#133) */
   width: 100%;
 }
-.btn-accent:hover { background: color-mix(in srgb, var(--accent) 85%, transparent); }
+@media (hover: hover) { .btn-accent:hover { background: color-mix(in srgb, var(--accent) 85%, transparent); } }
 
 .btn-secondary {
   background: transparent;
   border: 1px solid var(--primary-border);
   color: var(--primary);
 }
-.btn-secondary:hover { background: var(--primary-soft); }
+@media (hover: hover) { .btn-secondary:hover { background: var(--primary-soft); } }
 
 .btn-ghost {
   background: transparent;
   border: 1px solid rgba(255,255,255,0.2);
   color: #aaa;
 }
-.btn-ghost:hover { border-color: rgba(255,255,255,0.35); }
+@media (hover: hover) { .btn-ghost:hover { border-color: rgba(255,255,255,0.35); } }
 
 .btn-sm { font-size: 12px; padding: 6px 12px; }
 .btn-icon {
@@ -364,7 +372,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   text-decoration: none;
   cursor: pointer;
 }
-.auth-footer a:hover { text-decoration: underline; }
+@media (hover: hover) { .auth-footer a:hover { text-decoration: underline; } }
 
 /* ── Topbar ─────────────────────────────────────────────────────────── */
 .topbar {
@@ -433,7 +441,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   transition: background 0.15s;
   flex-shrink: 0;
 }
-.avatar-btn:hover { background: var(--primary-dark); }
+@media (hover: hover) { .avatar-btn:hover { background: var(--primary-dark); } }
 
 /* ── Tab Bar (horizontal at top, below topbar) ──────────────────────── */
 .tabbar {
@@ -462,7 +470,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   color: var(--primary);
   border-bottom-color: var(--primary);
 }
-.tab-btn:hover:not(.active) { color: var(--text); }
+@media (hover: hover) { .tab-btn:hover:not(.active) { color: var(--text); } }
 
 /* ── Tab panels ─────────────────────────────────────────────────────── */
 .tab-panel { display: none; padding: 14px 14px 80px; }
@@ -526,7 +534,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   cursor: default;
   transition: border-color 0.15s, background 0.15s;
 }
-.card:hover { border-color: rgba(255,255,255,0.14); }
+@media (hover: hover) { .card:hover { border-color: rgba(255,255,255,0.14); } }
 
 /* ── Poster ─────────────────────────────────────────────────────────── */
 .poster {
@@ -625,7 +633,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   transition: all 0.15s;
   white-space: nowrap;
 }
-.btn-share-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+@media (hover: hover) { .btn-share-card:hover { border-color: var(--accent); background: var(--accent-soft); } }
 
 .badge-watched {
   display: inline-flex; align-items: center; gap: 3px;
@@ -717,7 +725,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   cursor: pointer;
   transition: background 0.15s;
 }
-.hist-card:hover { background: rgba(255,255,255,0.07); }
+@media (hover: hover) { .hist-card:hover { background: rgba(255,255,255,0.07); } }
 /* Group opacity dims the text and its own ground together, so it costs contrast on
    everything inside: at 0.85 the --muted meta line measured 4.10:1. 0.92 measures
    4.60:1 and still reads as the lighter of the two card states. */
@@ -731,7 +739,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   cursor: pointer; font-size: 18px; line-height: 1;
   padding: 0 0 0 8px;
 }
-.hist-del:hover { color: var(--text); }
+@media (hover: hover) { .hist-del:hover { color: var(--text); } }
 .hist-note { color: #999; font-size: 12px; margin-top: 3px; font-style: italic; }
 
 .status-tag {
@@ -752,7 +760,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
 .stars-row { display: flex; gap: 4px; margin-bottom: 14px; touch-action: none; -webkit-user-select: none; user-select: none; padding: 4px 0; width: max-content; }
 .star { font-size: 30px; cursor: pointer; user-select: none; display: inline-block; pointer-events: none;
   transform-origin: center bottom; transition: transform .12s ease;
-  background: linear-gradient(90deg, var(--primary) var(--fill, 0%), #333 var(--fill, 0%));
+  background: linear-gradient(90deg, var(--primary) var(--fill, 0%), var(--star-empty) var(--fill, 0%));
   -webkit-background-clip: text; background-clip: text;
   -webkit-text-fill-color: transparent; color: transparent; }
 
@@ -782,13 +790,15 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   display: flex;
   align-items: center;
   gap: 9px;
-  margin-bottom: 7px;
+  /* Строка открывает фильмографию, а была 18px в высоту (#134). */
+  min-height: 36px;
+  margin-bottom: 0;
   cursor: pointer;
 }
 .stats-bar-name { flex: 1; min-width: 0; font-size: 12px; color: #ddd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stats-bar-track { width: 80px; height: 3px; background: rgba(255,255,255,0.07); border-radius: 2px; flex-shrink: 0; }
 .stats-bar-fill { height: 100%; background: var(--primary); border-radius: 2px; }
-.stats-bar-count { font-size: 11px; color: var(--muted); flex-shrink: 0; width: 38px; text-align: right; }
+.stats-bar-count { font-size: 11px; color: var(--muted); flex-shrink: 0; min-width: 38px; white-space: nowrap; text-align: right; }   /* «12 фильмов» не переносится (#134) */
 
 /* ── Loading ────────────────────────────────────────────────────────── */
 .loading-box {
@@ -915,7 +925,9 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
    прокручивает. У окна по центру (обратная связь) auto и снизу. */
 .overlay:has(> div > .modal-sheet) { overflow-y: auto; overscroll-behavior: contain; }
 .overlay > div:has(> .modal-sheet) { margin-top: auto; }
-.overlay[style*="align-items:center"] > div:has(> .modal-sheet) { margin-bottom: auto; }
+/* По классу, а не по подстроке стиля (#138): style.display='flex' переписывал атрибут в «display: flex;
+   align-items: center;» с пробелом, подстрока переставала совпадать, и окно отзыва уезжало к низу. */
+.overlay.overlay-center > div:has(> .modal-sheet) { margin-bottom: auto; }
 
 .modal-handle {
   width: 36px; height: 4px;
@@ -939,7 +951,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
 }
 /* Длинное название в карточке заходило под крестик закрытия (Dafa, iPhone, 7 нояб). Замер на 375px:
    правый край названия 351, крестик начинается с 325. Место под крестик - 36px справа. */
-#detail-content .modal-title { padding-inline-end: 36px; }
+#detail-content .modal-title, #person-content .modal-title { padding-inline-end: 36px; }   /* окно человека тоже (#135) */
 .modal-close {
   background: transparent;
   border: 1px solid rgba(255,255,255,0.2);
@@ -953,7 +965,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   flex-shrink: 0;
   transition: border-color 0.15s, background 0.15s;
 }
-.modal-close:hover { border-color: rgba(255,255,255,0.35); background: rgba(255,255,255,0.05); }
+@media (hover: hover) { .modal-close:hover { border-color: rgba(255,255,255,0.35); background: rgba(255,255,255,0.05); } }
 .modal-body { padding: 20px; }
 .modal-footer { padding: 0 20px; display: flex; gap: 8px; }
 .modal-footer .btn { flex: 1; }
@@ -1030,8 +1042,8 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   font-size: 16px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: all 0.15s;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
 }
-.btn-modal-primary:hover { border-color: var(--primary-border); background: var(--primary-soft); }
-.btn-modal-secondary:hover { border-color: var(--accent-border); background: var(--accent-soft); }
+@media (hover: hover) { .btn-modal-primary:hover { border-color: var(--primary-border); background: var(--primary-soft); } }
+@media (hover: hover) { .btn-modal-secondary:hover { border-color: var(--accent-border); background: var(--accent-soft); } }
 .bm-ico { display: inline-flex; align-items: center; }
 .bm-ico-y { color: var(--primary); }
 .bm-ico-p { color: var(--accent-text); }
@@ -1070,7 +1082,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   font-size: 12px; font-weight: 600; cursor: pointer; font-family: var(--font-text);
   transition: background 0.15s;
 }
-.coach-got:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+@media (hover: hover) { .coach-got:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); } }
 .coach-arrow {
   position: absolute;
   width: 20px; height: 10px;
@@ -1092,21 +1104,21 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   color: #888; font-family: var(--font-display);
   font-size: 14px; letter-spacing: 1px; cursor: pointer; transition: all 0.15s;
 }
-.btn-modal-add-watched:hover { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+@media (hover: hover) { .btn-modal-add-watched:hover { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); } }
 .btn-modal-save { min-height: 44px;
   flex: 2; padding: 10px; border-radius: 9px;
   background: var(--primary); border: none;
   color: #111; font-family: var(--font-display);
   font-size: 15px; letter-spacing: 1px; cursor: pointer;
 }
-.btn-modal-save:hover { background: var(--primary-dark); }
+@media (hover: hover) { .btn-modal-save:hover { background: var(--primary-dark); } }
 .btn-modal-plan {
   flex: 2; padding: 10px; border-radius: 9px;
   background: transparent; border: 1px solid rgba(255,255,255,0.2);
   color: #aaa; font-family: var(--font-display);
   font-size: 14px; letter-spacing: 1px; cursor: pointer;
 }
-.btn-modal-plan:hover { border-color: rgba(255,255,255,0.4); color: var(--text); }
+@media (hover: hover) { .btn-modal-plan:hover { border-color: rgba(255,255,255,0.4); color: var(--text); } }
 .already-badge {
   flex: 2; padding: 10px; text-align: center;
   color: var(--primary); font-size: 13px; font-weight: 600;
@@ -1146,7 +1158,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   font-size: 13px;
   transition: color 0.15s, background 0.15s;
 }
-.feedback-btn:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+@media (hover: hover) { .feedback-btn:hover { color: var(--text); background: rgba(255,255,255,0.05); } }
 #feedback-icon-wrap {
   position: relative;
   display: inline-flex;
@@ -1348,7 +1360,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   transition: background 0.15s;
   line-height: 1.4;
 }
-.inv-react-btn:hover { background: rgba(255,255,255,0.1); }
+@media (hover: hover) { .inv-react-btn:hover { background: rgba(255,255,255,0.1); } }
 .inv-reply-toggle {
   font-size: 13px;
   color: var(--muted);
@@ -1396,7 +1408,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   cursor: pointer;
   transition: background 0.15s;
 }
-.inv-chat-row:hover { background: rgba(255,255,255,0.05); }
+@media (hover: hover) { .inv-chat-row:hover { background: rgba(255,255,255,0.05); } }
 .inv-chat-row.inv-chat-unread { background: rgba(245,197,24,0.04); border-color: var(--primary-border); }
 .inv-chat-avatar {
   width: 40px;
@@ -1455,7 +1467,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   transition: background 0.15s;
   margin-bottom: 3px;
 }
-.friend-pick-row:hover { background: rgba(255,255,255,0.04); }
+@media (hover: hover) { .friend-pick-row:hover { background: rgba(255,255,255,0.04); } }
 .friend-pick-row.selected { background: var(--accent-soft); border-color: var(--accent-border); }
 
 /* ── Lists checklist (in detail card) ──────────────────────────────── */
@@ -1705,7 +1717,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
 }
-.btn-backup:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
+@media (hover: hover) { .btn-backup:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); } }
 /* Подписи-ссылки под кнопками копии. Каждая сама высотой 44px, поэтому её зона нажатия
    (button::after) совпадает с её рамкой и не накрывает соседа. Было: подписи по 12px одна под
    другой, и 44-пиксельная зона «JSON backup» целиком накрывала «How to export from IMDb» -
@@ -1856,7 +1868,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   background: linear-gradient(to top, var(--bg) 70%, transparent);
 }
 .ob-dots { display: flex; gap: 6px; }
-.ob-dot {
+.ob-dot { display: block; 
   width: 6px; height: 6px; border-radius: 50%; background: var(--border);
   transition: background 0.3s, width 0.3s; cursor: pointer;
 }
@@ -1868,7 +1880,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   width: 112px; flex-shrink: 0; padding: 10px 0; text-align: center;
   font-family: var(--font-text); transition: all 0.15s;
 }
-.ob-btn-skip:hover { border-color: var(--primary-border); color: var(--text); }
+@media (hover: hover) { .ob-btn-skip:hover { border-color: var(--primary-border); color: var(--text); } }
 .ob-btn-next { min-height: 44px;
   flex: 1; padding: 14px; border-radius: 14px; border: none;
   background: var(--accent); color: var(--on-accent);
@@ -2033,7 +2045,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   font-size:11px; pointer-events:none;
   transition:border-color 0.15s;
 }
-.avatar-wrap:hover .avatar-edit-badge { border-color:rgba(255,255,255,0.3); }
+@media (hover: hover) { .avatar-wrap:hover .avatar-edit-badge { border-color:rgba(255,255,255,0.3); } }
 .avatar-picker-wrap {
   display:none; background:var(--surface2);
   border:1px solid var(--border); border-radius:12px;
@@ -2087,7 +2099,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   display:flex; align-items:center; justify-content:center;
   transition:border-color 0.13s, background 0.13s; line-height:1;
 }
-.avatar-emoji-btn:hover { filter:brightness(1.08); }
+@media (hover: hover) { .avatar-emoji-btn:hover { filter:brightness(1.08); } }
 .avatar-emoji-btn.active { border-color:var(--primary); box-shadow:0 0 0 2px var(--primary-soft); }
 .avatar-color-row { display:flex; gap:8px; flex-wrap:wrap; }
 .avatar-color-dot {
@@ -2100,7 +2112,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   outline:2px solid transparent; outline-offset:2px;
   transition:outline-color 0.13s, transform 0.13s;
 }
-.avatar-color-dot:hover { transform:scale(1.15); }
+@media (hover: hover) { .avatar-color-dot:hover { transform:scale(1.15); } }
 .avatar-color-dot.active { outline-color:var(--primary); }
 
 /* ── Lightbox ─────────────────────────────────────────────────────────────────── */
@@ -2149,9 +2161,9 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   transition: background 0.15s; line-height: 1;
   z-index: 2;
 }
-#lightbox-close:hover { background: rgba(0,0,0,0.75); }
+@media (hover: hover) { #lightbox-close:hover { background: rgba(0,0,0,0.75); } }
 .poster-zoomable { cursor: zoom-in; transition: filter 0.15s, opacity 0.15s; }
-.poster-zoomable:hover { filter: brightness(1.12); opacity: 0.92; }
+@media (hover: hover) { .poster-zoomable:hover { filter: brightness(1.12); opacity: 0.92; } }
 /* Hide the Ko-fi support button inside the native app (App Store 3.1.1 + no monetization at launch). Stays visible on the web. */
 /* Nothing hides the support block any more - sync-web.sh CUTS it out of the native
    bundles, along with the USDT constant and the support_* translation keys, and fails the
@@ -2259,7 +2271,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   background:color-mix(in srgb, var(--accent) 10%, transparent);
   border:1px solid color-mix(in srgb, var(--accent) 34%, transparent);
   color:var(--text);transition:background .15s}
-#rec-suggest .sug:hover{background:color-mix(in srgb, var(--accent) 22%, transparent)}
+@media (hover: hover) { #rec-suggest .sug:hover{background:color-mix(in srgb, var(--accent) 22%, transparent)} }
 
 /* ── Maps (v1: места съёмок) ─────────────────────────────────────────── */
 /* Вкладка карт - ровно в экран, без прокрутки страницы (Dafa, 12 окт): карта сверху, карточка
@@ -2537,11 +2549,11 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
       <div class="ob-mock">
         <div class="add-label" data-i18n="your_rating" style="font-size:11px;color:var(--muted);margin-bottom:6px">Your Rating</div>
         <div style="display:flex;gap:4px;margin-bottom:14px">
-          <span style="font-size:25px;display:inline-block;background:linear-gradient(90deg,var(--primary) 100%,#333 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent">★</span>
-          <span style="font-size:25px;display:inline-block;background:linear-gradient(90deg,var(--primary) 100%,#333 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent">★</span>
-          <span style="font-size:25px;display:inline-block;background:linear-gradient(90deg,var(--primary) 100%,#333 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent">★</span>
-          <span style="font-size:25px;display:inline-block;background:linear-gradient(90deg,var(--primary) 100%,#333 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent">★</span>
-          <span style="font-size:25px;display:inline-block;background:linear-gradient(90deg,var(--primary) 50%,#333 50%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent">★</span>
+          <span style="font-size:25px;display:inline-block;background:linear-gradient(90deg,var(--primary) 100%,var(--star-empty) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent">★</span>
+          <span style="font-size:25px;display:inline-block;background:linear-gradient(90deg,var(--primary) 100%,var(--star-empty) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent">★</span>
+          <span style="font-size:25px;display:inline-block;background:linear-gradient(90deg,var(--primary) 100%,var(--star-empty) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent">★</span>
+          <span style="font-size:25px;display:inline-block;background:linear-gradient(90deg,var(--primary) 100%,var(--star-empty) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent">★</span>
+          <span style="font-size:25px;display:inline-block;background:linear-gradient(90deg,var(--primary) 50%,var(--star-empty) 50%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent">★</span>
         </div>
         <div class="stats-block">
           <div class="stats-block-header">
@@ -2755,11 +2767,11 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
         <button class="btn btn-primary" id="signin-btn" onclick="doSignIn()" data-i18n="sign_in">Sign In</button>
       </div>
       <div style="text-align:center;margin-top:14px">
-        <a onclick="showScreen('forgot')" data-i18n="forgot_link" style="font-size:12px;color:var(--muted);cursor:pointer;text-decoration:none">Forgot password?</a>
+        <a role="button" tabindex="0" onclick="showScreen('forgot')" data-i18n="forgot_link" style="font-size:12px;color:var(--muted);cursor:pointer;text-decoration:none">Forgot password?</a>
       </div>
     </div>
     <div class="auth-footer" style="margin-top:20px;font-size:14px">
-      <span data-i18n="new_here">New to Cinemail?</span> <a onclick="showScreen('signup')" data-i18n="create_acct_link" style="font-weight:700;font-size:15px">Create account</a>
+      <span data-i18n="new_here">New to Cinemail?</span> <a role="button" tabindex="0" onclick="showScreen('signup')" data-i18n="create_acct_link" style="font-weight:700;font-size:15px">Create account</a>
     </div>
     <div style="margin-top:34px;text-align:center">
       <a id="guest-signin-btn" onclick="doGuestSignIn()" data-i18n="continue_as_guest" style="font-size:13px;color:var(--muted);cursor:pointer;text-decoration:none;border-bottom:1px dashed rgba(255,255,255,0.2);padding-bottom:1px">Continue as guest</a>
@@ -2796,7 +2808,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
       </div>
     </div>
     <div class="auth-footer">
-      <span data-i18n="have_acct">Already have an account?</span> <a onclick="showScreen('signin')" data-i18n="sign_in_link">Sign in</a>
+      <span data-i18n="have_acct">Already have an account?</span> <a role="button" tabindex="0" onclick="showScreen('signin')" data-i18n="sign_in_link">Sign in</a>
     </div>
     <div style="margin-top:34px;text-align:center">
       <a id="guest-signup-btn" onclick="doGuestSignIn()" data-i18n="continue_as_guest" style="font-size:13px;color:var(--muted);cursor:pointer;text-decoration:none;border-bottom:1px dashed rgba(255,255,255,0.2);padding-bottom:1px">Continue as guest</a>
@@ -2893,10 +2905,10 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
     </div>
     <button class="btn btn-primary" id="gc-btn" onclick="doGuestConvert()" data-i18n="guest_join_free" style="margin-top:4px">Join free</button>
     <div style="text-align:center;margin-top:16px;font-size:13px;color:var(--muted)">
-      <span data-i18n="guest_already_acct">Already have an account?</span> <a onclick="_guestToSignIn()" style="color:var(--primary);cursor:pointer;font-weight:600" data-i18n="sign_in_link">Sign in</a>
+      <span data-i18n="guest_already_acct">Already have an account?</span> <a role="button" tabindex="0" onclick="_guestToSignIn()" style="color:var(--primary);cursor:pointer;font-weight:600" data-i18n="sign_in_link">Sign in</a>
     </div>
     <div style="text-align:center;margin-top:14px">
-      <a onclick="closeGuestConvertModal()" style="font-size:12px;color:var(--muted);cursor:pointer" data-i18n="guest_maybe_later">Maybe later</a>
+      <a role="button" tabindex="0" onclick="closeGuestConvertModal()" style="font-size:12px;color:var(--muted);cursor:pointer" data-i18n="guest_maybe_later">Maybe later</a>
     </div>
   </div>
 </div>
@@ -2927,8 +2939,8 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
   </div>
 
   <!-- Guest banner (hidden for real users) -->
-  <div id="guest-banner" style="display:none;background:linear-gradient(90deg,color-mix(in srgb, var(--accent) 14%, transparent),color-mix(in srgb, var(--accent) 8%, transparent));border-bottom:1px solid color-mix(in srgb, var(--accent) 22%, transparent);padding:21px 16px;align-items:center;justify-content:space-between;gap:12px">
-    <span id="guest-banner-text" style="font-size:13px;color:var(--accent-text)" data-i18n="guest_banner">You're browsing as guest</span>
+  <div id="guest-banner" style="display:none;background:linear-gradient(90deg,color-mix(in srgb, var(--accent) 14%, transparent),color-mix(in srgb, var(--accent) 8%, transparent));border-bottom:1px solid color-mix(in srgb, var(--accent) 22%, transparent);padding:21px 16px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <span id="guest-banner-text" style="font-size:13px;color:var(--accent-text);flex:1 1 140px;min-width:0;overflow-wrap:anywhere" data-i18n="guest_banner">You're browsing as guest</span>
     <button onclick="showGuestConvertModal()" data-i18n="guest_join_btn" style="padding:6px 16px;border-radius:20px;background:var(--accent);border:none;color:var(--on-accent);font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font-text);white-space:nowrap;flex-shrink:0">Join Cinemail</button>
   </div>
 
@@ -3147,7 +3159,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
        tap on the surrounding space bubble up and close, while a tap inside still does not. -->
   <div style="padding:20px;width:100%;display:flex;justify-content:center;min-height:100%">
     <div class="modal-sheet" style="max-width:360px;width:100%;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 40px);overflow-y:auto;-webkit-overflow-scrolling:touch;align-self:flex-start;position:relative" id="account-modal-sheet" onclick="event.stopPropagation()">
-      <button onclick="closeAccount()" aria-label="Close" style="position:absolute;top:12px;right:12px;z-index:5;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,0.04);color:var(--muted);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s" onmouseover="this.style.color='var(--text)';this.style.borderColor='var(--accent-border)'" onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--border)'"><span data-ic="x" data-ic-size="18"></span></button>
+      <button onclick="closeAccount()" aria-label="Close" style="position:absolute;top:12px;right:12px;z-index:5;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,0.04);color:var(--muted);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s" onpointerenter="if(event.pointerType==='mouse'){this.style.color='var(--text)';this.style.borderColor='var(--accent-border)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.color='var(--muted)';this.style.borderColor='var(--border)'}"><span data-ic="x" data-ic-size="18"></span></button>
       <div style="text-align:center;padding:8px 0 20px">
         <div class="avatar-wrap" onclick="toggleAvatarPicker()">
           <div class="acc-avatar" id="acc-modal-avatar" style="margin:0">U</div>
@@ -3176,7 +3188,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
           <div class="acc-stat-lbl" data-i18n="stat_to_watch">To watch</div>
         </div>
       </div>
-      <div id="acc-time-wrap" onclick="cycleTimeStat()" style="display:none;text-align:center;margin:-14px 0 22px;padding:13px 10px;border:1px solid var(--border);border-radius:12px;cursor:pointer;user-select:none;transition:border-color 0.15s" onmouseover="this.style.borderColor='var(--primary-border)'" onmouseout="this.style.borderColor='var(--border)'">
+      <div id="acc-time-wrap" onclick="cycleTimeStat()" style="display:none;text-align:center;margin:-14px 0 22px;padding:13px 10px;border:1px solid var(--border);border-radius:12px;cursor:pointer;user-select:none;transition:border-color 0.15s" onpointerenter="if(event.pointerType==='mouse'){this.style.borderColor='var(--primary-border)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.borderColor='var(--border)'}">
         <div class="acc-stat-val" id="acc-stat-time" style="font-size:20px">0h 0m</div>
         <div class="acc-stat-lbl" data-i18n="stat_time" style="margin-top:3px">Watch time · tap</div>
       </div>
@@ -3196,9 +3208,9 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
       </div>
       <div id="notif-row" style="display:none">
         <div class="add-label" data-i18n="notif_lbl" style="margin-top:4px">Notifications</div>
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px">
-          <div style="flex:1;font-size:12px;color:var(--muted);line-height:1.4" data-i18n="notif_hint">Get notified about new messages, friend requests and feedback replies.</div>
-          <button class="btn-modal-save" onclick="enablePushNotifications()" data-i18n="notif_enable" style="flex:none;min-width:110px;padding:10px 16px;font-size:14px">Turn on</button>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px;flex-wrap:wrap">
+          <div style="flex:999 1 160px;min-width:0;font-size:12px;color:var(--muted);line-height:1.4" data-i18n="notif_hint">Get notified about new messages, friend requests and feedback replies.</div>
+          <button class="btn-modal-save" onclick="enablePushNotifications()" data-i18n="notif_enable" style="flex:1 0 auto;min-width:110px;padding:10px 16px;font-size:14px">Turn on</button>
         </div>
       </div>
       <div class="add-label" data-i18n="backup_lbl" style="margin-top:4px">Backup</div>
@@ -3223,6 +3235,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
       <div id="lb-hint" hidden data-i18n="lb_hint" data-i18n-html="1" style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:2px;margin-bottom:6px;padding:8px 10px;border:1px solid rgba(255,255,255,0.08);border-radius:8px"></div>
       <div id="imdb-hint" hidden data-i18n="imdb_hint" data-i18n-html="1" style="font-size:11px;color:var(--muted);line-height:1.5;margin-top:2px;padding:8px 10px;border:1px solid rgba(255,255,255,0.08);border-radius:8px"></div>
       <div id="backup-status" style="display:none;font-size:11px;line-height:1.45;margin-top:8px"></div>
+      <div id="backup-summary" role="status" style="display:none;font-size:11px;line-height:1.45;margin-top:8px;color:var(--muted);overflow-wrap:anywhere"></div>
       <div id="btn-backfill-crew-row" style="display:none">
         <button id="btn-backfill-crew" class="backup-link" onclick="backfillCrewData()" data-i18n="backfill_crew">Update film details</button>
       </div>
@@ -3247,7 +3260,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
         <button class="lang-btn" data-lang="ja" onclick="setLang('ja')">JA</button>
       </div>
 
-      <button onclick="replayOnboarding()" style="width:100%;padding:9px;border-radius:9px;background:none;border:1px solid var(--border);color:var(--muted);font-size:13px;font-family:var(--font-text);cursor:pointer;margin-bottom:14px;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:7px" onmouseover="this.style.borderColor='var(--accent-border)';this.style.color='var(--text)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'"><span data-ic="film" data-ic-size="14"></span><span data-i18n="replay_onboarding">Replay Welcome Tour</span></button>
+      <button onclick="replayOnboarding()" style="width:100%;padding:9px;border-radius:9px;background:none;border:1px solid var(--border);color:var(--muted);font-size:13px;font-family:var(--font-text);cursor:pointer;margin-bottom:14px;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:7px" onpointerenter="if(event.pointerType==='mouse'){this.style.borderColor='var(--accent-border)';this.style.color='var(--text)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.borderColor='var(--border)';this.style.color='var(--muted)'}"><span data-ic="film" data-ic-size="14"></span><span data-i18n="replay_onboarding">Replay Welcome Tour</span></button>
 
       <div id="acc-blocked-list" style="display:none;margin-bottom:14px"></div>
 
@@ -3289,7 +3302,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.23-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.24-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -3335,10 +3348,10 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
 </div>
 
 <!-- Feedback Modal -->
-<div id="feedback-overlay" class="overlay" style="display:none; align-items:center;" onclick="closeFeedback()">
+<div id="feedback-overlay" class="overlay overlay-center" style="display:none; align-items:center;" onclick="closeFeedback()">
   <div style="padding:20px;width:100%;display:flex;justify-content:center;cursor:default" onclick="event.stopPropagation()">
-    <div class="modal-sheet" style="max-width:360px; max-height:85vh; display:flex; flex-direction:column; position:relative;">
-      <button onclick="closeFeedback()" aria-label="Close" style="position:absolute;top:12px;right:12px;z-index:5;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,0.04);color:var(--muted);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s" onmouseover="this.style.color='var(--text)';this.style.borderColor='var(--primary-border)'" onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--border)'"><span data-ic="x" data-ic-size="18"></span></button>
+    <div class="modal-sheet" style="max-width:360px; display:flex; flex-direction:column; position:relative;">
+      <button onclick="closeFeedback()" aria-label="Close" style="position:absolute;top:12px;right:12px;z-index:5;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,0.04);color:var(--muted);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s" onpointerenter="if(event.pointerType==='mouse'){this.style.color='var(--text)';this.style.borderColor='var(--primary-border)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.color='var(--muted)';this.style.borderColor='var(--border)'}"><span data-ic="x" data-ic-size="18"></span></button>
 
       <div style="flex-shrink:0;">
         <div style="font-family:var(--font-display);color:#F5C518;font-size:12px;letter-spacing:2px;margin-bottom:3px" data-i18n="fb_heading">FEEDBACK</div>
@@ -3372,7 +3385,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
       </div>
 
       <!-- История сообщений (скроллируется) -->
-      <div id="fb-replies" style="display:none; overflow-y:auto; flex:1; min-height:0; padding-right:4px; border-top:1px solid var(--border); padding-top:12px;"></div>
+      <div id="fb-replies" style="display:none; overflow-y:auto; max-height:40vh; padding-right:4px; border-top:1px solid var(--border); padding-top:12px;"></div>
 
     </div>
   </div>
@@ -4943,17 +4956,17 @@ Object.keys(_I18N_IMDB_HINT).forEach(l => { if (I18N[l]) Object.assign(I18N[l], 
 // Letterboxd's steps, visible like IMDb's (#147), and the avatar's spoken name. Letterboxd's own menu
 // words stay English in every language: its site has no other.
 const _I18N_LB_HINT = {
-  en:{ wd_label:"Watched on", wd_clear:"No date", backup_lists_missing:"Not created: {names}. Their films went to your personal list.", acct_btn:"Account", lb_how:"How to export from Letterboxd", lb_hint:"Export lives on the Letterboxd website: letterboxd.com → Settings → Data → Export Your Data.<br>You get a .zip. Open it (on iPhone: tap it in Files) and pick <b>watched.csv</b> or <b>ratings.csv</b> here.<br><b>watchlist.csv</b> is your watchlist - import it as a separate file." },
-  ru:{ wd_label:"Дата просмотра", wd_clear:"Без даты", backup_lists_missing:"Не создано: {names}. Их фильмы легли в личный список.", acct_btn:"Аккаунт", lb_how:"Как выгрузить из Letterboxd", lb_hint:"Выгрузка есть на сайте Letterboxd: letterboxd.com → Settings → Data → Export Your Data.<br>Придёт файл .zip. Открой его (на iPhone - нажми на него в «Файлах») и выбери здесь <b>watched.csv</b> или <b>ratings.csv</b>.<br><b>watchlist.csv</b> - это список к просмотру, его импортируй отдельным файлом." },
-  uk:{ wd_label:"Дата перегляду", wd_clear:"Без дати", backup_lists_missing:"Не створено: {names}. Їхні фільми лягли в особистий список.", acct_btn:"Акаунт", lb_how:"Як вивантажити з Letterboxd", lb_hint:"Вивантаження є на сайті Letterboxd: letterboxd.com → Settings → Data → Export Your Data.<br>Прийде файл .zip. Відкрий його (на iPhone - натисни на нього у «Файлах») і вибери тут <b>watched.csv</b> або <b>ratings.csv</b>.<br><b>watchlist.csv</b> - це список до перегляду, імпортуй його окремим файлом." },
-  ka:{ wd_label:"ნახვის თარიღი", wd_clear:"თარიღის გარეშე", backup_lists_missing:"ვერ შეიქმნა: {names}. მათი ფილმები პირად სიაში მოხვდა.", acct_btn:"ანგარიში", lb_how:"როგორ გადმოვწეროთ Letterboxd-იდან", lb_hint:"ექსპორტი Letterboxd-ის საიტზეა: letterboxd.com → Settings → Data → Export Your Data.<br>მიიღებ .zip ფაილს. გახსენი (iPhone-ზე დააჭირე მას „ფაილებში“) და აქ აირჩიე <b>watched.csv</b> ან <b>ratings.csv</b>.<br><b>watchlist.csv</b> შენი სანახავი სიაა - ის ცალკე ფაილად შემოიტანე." },
-  es:{ wd_label:"Visto el", wd_clear:"Sin fecha", backup_lists_missing:"No se crearon: {names}. Sus películas fueron a tu lista personal.", acct_btn:"Cuenta", lb_how:"Cómo exportar desde Letterboxd", lb_hint:"La exportación está en la web de Letterboxd: letterboxd.com → Settings → Data → Export Your Data.<br>Recibes un .zip. Ábrelo (en iPhone: tócalo en Archivos) y elige aquí <b>watched.csv</b> o <b>ratings.csv</b>.<br><b>watchlist.csv</b> es tu lista: impórtala como un archivo aparte." },
-  fr:{ wd_label:"Vu le", wd_clear:"Sans date", backup_lists_missing:"Non créées : {names}. Leurs films sont allés dans ta liste personnelle.", acct_btn:"Compte", lb_how:"Comment exporter depuis Letterboxd", lb_hint:"L'export se fait sur le site Letterboxd : letterboxd.com → Settings → Data → Export Your Data.<br>Tu reçois un .zip. Ouvre-le (sur iPhone : touche-le dans Fichiers) et choisis ici <b>watched.csv</b> ou <b>ratings.csv</b>.<br><b>watchlist.csv</b>, c'est ta liste : importe-la comme un fichier à part." },
-  de:{ wd_label:"Gesehen am", wd_clear:"Ohne Datum", backup_lists_missing:"Nicht angelegt: {names}. Ihre Filme sind in deiner persönlichen Liste.", acct_btn:"Konto", lb_how:"So exportierst du aus Letterboxd", lb_hint:"Den Export gibt es auf der Letterboxd-Website: letterboxd.com → Settings → Data → Export Your Data.<br>Du bekommst eine .zip-Datei. Öffne sie (auf dem iPhone: in Dateien antippen) und wähle hier <b>watched.csv</b> oder <b>ratings.csv</b>.<br><b>watchlist.csv</b> ist deine Watchlist - importiere sie als eigene Datei." },
-  it:{ wd_label:"Visto il", wd_clear:"Senza data", backup_lists_missing:"Non create: {names}. I loro film sono finiti nella tua lista personale.", acct_btn:"Account", lb_how:"Come esportare da Letterboxd", lb_hint:"L'esportazione è sul sito di Letterboxd: letterboxd.com → Settings → Data → Export Your Data.<br>Ricevi un file .zip. Aprilo (su iPhone: toccalo in File) e scegli qui <b>watched.csv</b> o <b>ratings.csv</b>.<br><b>watchlist.csv</b> è la tua watchlist: importala come file a parte." },
-  pt:{ wd_label:"Assistido em", wd_clear:"Sem data", backup_lists_missing:"Não criadas: {names}. Os filmes delas foram para a sua lista pessoal.", acct_btn:"Conta", lb_how:"Como exportar do Letterboxd", lb_hint:"A exportação fica no site do Letterboxd: letterboxd.com → Settings → Data → Export Your Data.<br>Você recebe um .zip. Abra-o (no iPhone: toque nele no app Arquivos) e escolha aqui <b>watched.csv</b> ou <b>ratings.csv</b>.<br><b>watchlist.csv</b> é a sua lista para ver: importe-a como um arquivo separado." },
-  tr:{ wd_label:"İzlenme tarihi", wd_clear:"Tarihsiz", backup_lists_missing:"Oluşturulamadı: {names}. Filmleri kişisel listene eklendi.", acct_btn:"Hesap", lb_how:"Letterboxd'dan nasıl dışa aktarılır", lb_hint:"Dışa aktarma Letterboxd web sitesinde: letterboxd.com → Settings → Data → Export Your Data.<br>Bir .zip dosyası gelir. Onu aç (iPhone'da Dosyalar'da üzerine dokun) ve burada <b>watched.csv</b> ya da <b>ratings.csv</b> seç.<br><b>watchlist.csv</b> izleme listendir - onu ayrı bir dosya olarak içe aktar." },
-  ja:{ wd_label:"観た日", wd_clear:"日付なし", backup_lists_missing:"作成できませんでした: {names}。その映画は個人リストに入りました。", acct_btn:"アカウント", lb_how:"Letterboxdからの書き出し方法", lb_hint:"書き出しはLetterboxdのウェブサイトで行います: letterboxd.com → Settings → Data → Export Your Data。<br>.zipファイルが届きます。開いて（iPhoneでは「ファイル」でタップ）、ここで<b>watched.csv</b>または<b>ratings.csv</b>を選んでください。<br><b>watchlist.csv</b>は観たいリストです。別のファイルとして読み込んでください。" },
+  en:{ media_tv:"Series", tvst_returning:"Returning series", tvst_ended:"Ended", tvst_canceled:"Cancelled", tvst_production:"In production", tvst_planned:"Planned", tvst_pilot:"Pilot", imp_skipped_types:"{n} rows skipped: episodes, games and other entries that are not films or series", backup_share_title:"Cinemail backup", backup_share_dialog:"Save or send your Cinemail backup", toast_new_rec_one:"{name} sent you “{title}”", toast_new_list_invite:"{name} invited you to the list “{title}”", join_list_named:"Join the list “{name}”?", list_delete_named:"Delete “{name}”?", list_leave_named:"Leave “{name}”?", wd_label:"Watched on", wd_clear:"No date", backup_lists_missing:"Not created: {names}. Their films went to your personal list.", acct_btn:"Account", lb_how:"How to export from Letterboxd", lb_hint:"Export lives on the Letterboxd website: letterboxd.com → Settings → Data → Export Your Data.<br>You get a .zip. Open it (on iPhone: tap it in Files) and pick <b>watched.csv</b> or <b>ratings.csv</b> here.<br><b>watchlist.csv</b> is your watchlist - import it as a separate file." },
+  ru:{ media_tv:"сериал", tvst_returning:"Продолжается", tvst_ended:"Завершён", tvst_canceled:"Закрыт", tvst_production:"В производстве", tvst_planned:"Запланирован", tvst_pilot:"Пилот", imp_skipped_types:"Пропущено строк: {n} - эпизоды, игры и другое, что не фильм и не сериал", backup_share_title:"Копия Cinemail", backup_share_dialog:"Сохрани или отправь копию Cinemail", toast_new_rec_one:"От {name}: «{title}»", toast_new_list_invite:"{name} зовёт тебя в список «{title}»", join_list_named:"Вступить в список «{name}»?", list_delete_named:"Удалить «{name}»?", list_leave_named:"Выйти из «{name}»?", wd_label:"Дата просмотра", wd_clear:"Без даты", backup_lists_missing:"Не создано: {names}. Их фильмы легли в личный список.", acct_btn:"Аккаунт", lb_how:"Как выгрузить из Letterboxd", lb_hint:"Выгрузка есть на сайте Letterboxd: letterboxd.com → Settings → Data → Export Your Data.<br>Придёт файл .zip. Открой его (на iPhone - нажми на него в «Файлах») и выбери здесь <b>watched.csv</b> или <b>ratings.csv</b>.<br><b>watchlist.csv</b> - это список к просмотру, его импортируй отдельным файлом." },
+  uk:{ media_tv:"серіал", tvst_returning:"Триває", tvst_ended:"Завершено", tvst_canceled:"Закрито", tvst_production:"У виробництві", tvst_planned:"Заплановано", tvst_pilot:"Пілот", imp_skipped_types:"Пропущено рядків: {n} - епізоди, ігри та інше, що не фільм і не серіал", backup_share_title:"Копія Cinemail", backup_share_dialog:"Збережи або надішли копію Cinemail", toast_new_rec_one:"Від {name}: «{title}»", toast_new_list_invite:"{name} запрошує тебе до списку «{title}»", join_list_named:"Приєднатися до списку «{name}»?", list_delete_named:"Видалити «{name}»?", list_leave_named:"Вийти з «{name}»?", wd_label:"Дата перегляду", wd_clear:"Без дати", backup_lists_missing:"Не створено: {names}. Їхні фільми лягли в особистий список.", acct_btn:"Акаунт", lb_how:"Як вивантажити з Letterboxd", lb_hint:"Вивантаження є на сайті Letterboxd: letterboxd.com → Settings → Data → Export Your Data.<br>Прийде файл .zip. Відкрий його (на iPhone - натисни на нього у «Файлах») і вибери тут <b>watched.csv</b> або <b>ratings.csv</b>.<br><b>watchlist.csv</b> - це список до перегляду, імпортуй його окремим файлом." },
+  ka:{ media_tv:"სერიალი", tvst_returning:"გრძელდება", tvst_ended:"დასრულდა", tvst_canceled:"დაიხურა", tvst_production:"წარმოებაშია", tvst_planned:"დაგეგმილია", tvst_pilot:"პილოტი", imp_skipped_types:"გამოტოვებულია {n} სტრიქონი: ეპიზოდები, თამაშები და სხვა, რაც არც ფილმია და არც სერიალი", backup_share_title:"Cinemail-ის ასლი", backup_share_dialog:"შეინახე ან გააგზავნე Cinemail-ის ასლი", toast_new_rec_one:"{name}-მა გამოგიგზავნა „{title}“", toast_new_list_invite:"{name} გიწვევს სიაში „{title}“", join_list_named:"სიაში „{name}“ გაწევრიანება?", list_delete_named:"„{name}“ წაიშალოს?", list_leave_named:"„{name}“ დატოვება?", wd_label:"ნახვის თარიღი", wd_clear:"თარიღის გარეშე", backup_lists_missing:"ვერ შეიქმნა: {names}. მათი ფილმები პირად სიაში მოხვდა.", acct_btn:"ანგარიში", lb_how:"როგორ გადმოვწეროთ Letterboxd-იდან", lb_hint:"ექსპორტი Letterboxd-ის საიტზეა: letterboxd.com → Settings → Data → Export Your Data.<br>მიიღებ .zip ფაილს. გახსენი (iPhone-ზე დააჭირე მას „ფაილებში“) და აქ აირჩიე <b>watched.csv</b> ან <b>ratings.csv</b>.<br><b>watchlist.csv</b> შენი სანახავი სიაა - ის ცალკე ფაილად შემოიტანე." },
+  es:{ media_tv:"serie", tvst_returning:"Continúa", tvst_ended:"Finalizada", tvst_canceled:"Cancelada", tvst_production:"En producción", tvst_planned:"Planeada", tvst_pilot:"Piloto", imp_skipped_types:"{n} filas omitidas: episodios, juegos y otras entradas que no son películas ni series", backup_share_title:"Copia de Cinemail", backup_share_dialog:"Guarda o envía tu copia de Cinemail", toast_new_rec_one:"{name} te envió «{title}»", toast_new_list_invite:"{name} te invitó a la lista «{title}»", join_list_named:"¿Unirte a la lista «{name}»?", list_delete_named:"¿Eliminar «{name}»?", list_leave_named:"¿Salir de «{name}»?", wd_label:"Visto el", wd_clear:"Sin fecha", backup_lists_missing:"No se crearon: {names}. Sus películas fueron a tu lista personal.", acct_btn:"Cuenta", lb_how:"Cómo exportar desde Letterboxd", lb_hint:"La exportación está en la web de Letterboxd: letterboxd.com → Settings → Data → Export Your Data.<br>Recibes un .zip. Ábrelo (en iPhone: tócalo en Archivos) y elige aquí <b>watched.csv</b> o <b>ratings.csv</b>.<br><b>watchlist.csv</b> es tu lista: impórtala como un archivo aparte." },
+  fr:{ media_tv:"série", tvst_returning:"En cours", tvst_ended:"Terminée", tvst_canceled:"Annulée", tvst_production:"En production", tvst_planned:"Prévue", tvst_pilot:"Pilote", imp_skipped_types:"{n} lignes ignorées : épisodes, jeux et autres entrées qui ne sont ni des films ni des séries", backup_share_title:"Sauvegarde Cinemail", backup_share_dialog:"Enregistre ou envoie ta sauvegarde Cinemail", toast_new_rec_one:"{name} t'a envoyé « {title} »", toast_new_list_invite:"{name} t'invite dans la liste « {title} »", join_list_named:"Rejoindre la liste « {name} » ?", list_delete_named:"Supprimer « {name} » ?", list_leave_named:"Quitter « {name} » ?", wd_label:"Vu le", wd_clear:"Sans date", backup_lists_missing:"Non créées : {names}. Leurs films sont allés dans ta liste personnelle.", acct_btn:"Compte", lb_how:"Comment exporter depuis Letterboxd", lb_hint:"L'export se fait sur le site Letterboxd : letterboxd.com → Settings → Data → Export Your Data.<br>Tu reçois un .zip. Ouvre-le (sur iPhone : touche-le dans Fichiers) et choisis ici <b>watched.csv</b> ou <b>ratings.csv</b>.<br><b>watchlist.csv</b>, c'est ta liste : importe-la comme un fichier à part." },
+  de:{ media_tv:"Serie", tvst_returning:"Läuft weiter", tvst_ended:"Beendet", tvst_canceled:"Abgesetzt", tvst_production:"In Produktion", tvst_planned:"Geplant", tvst_pilot:"Pilotfolge", imp_skipped_types:"{n} Zeilen übersprungen: Episoden, Spiele und andere Einträge, die weder Filme noch Serien sind", backup_share_title:"Cinemail-Sicherung", backup_share_dialog:"Cinemail-Sicherung speichern oder senden", toast_new_rec_one:"{name} hat dir „{title}“ geschickt", toast_new_list_invite:"{name} lädt dich in die Liste „{title}“ ein", join_list_named:"Der Liste „{name}“ beitreten?", list_delete_named:"„{name}“ löschen?", list_leave_named:"„{name}“ verlassen?", wd_label:"Gesehen am", wd_clear:"Ohne Datum", backup_lists_missing:"Nicht angelegt: {names}. Ihre Filme sind in deiner persönlichen Liste.", acct_btn:"Konto", lb_how:"So exportierst du aus Letterboxd", lb_hint:"Den Export gibt es auf der Letterboxd-Website: letterboxd.com → Settings → Data → Export Your Data.<br>Du bekommst eine .zip-Datei. Öffne sie (auf dem iPhone: in Dateien antippen) und wähle hier <b>watched.csv</b> oder <b>ratings.csv</b>.<br><b>watchlist.csv</b> ist deine Watchlist - importiere sie als eigene Datei." },
+  it:{ media_tv:"serie", tvst_returning:"In corso", tvst_ended:"Conclusa", tvst_canceled:"Cancellata", tvst_production:"In produzione", tvst_planned:"Pianificata", tvst_pilot:"Pilota", imp_skipped_types:"{n} righe saltate: episodi, giochi e altre voci che non sono film né serie", backup_share_title:"Backup di Cinemail", backup_share_dialog:"Salva o invia il backup di Cinemail", toast_new_rec_one:"{name} ti ha mandato «{title}»", toast_new_list_invite:"{name} ti invita nella lista «{title}»", join_list_named:"Unirti alla lista «{name}»?", list_delete_named:"Eliminare «{name}»?", list_leave_named:"Uscire da «{name}»?", wd_label:"Visto il", wd_clear:"Senza data", backup_lists_missing:"Non create: {names}. I loro film sono finiti nella tua lista personale.", acct_btn:"Account", lb_how:"Come esportare da Letterboxd", lb_hint:"L'esportazione è sul sito di Letterboxd: letterboxd.com → Settings → Data → Export Your Data.<br>Ricevi un file .zip. Aprilo (su iPhone: toccalo in File) e scegli qui <b>watched.csv</b> o <b>ratings.csv</b>.<br><b>watchlist.csv</b> è la tua watchlist: importala come file a parte." },
+  pt:{ media_tv:"série", tvst_returning:"Em exibição", tvst_ended:"Encerrada", tvst_canceled:"Cancelada", tvst_production:"Em produção", tvst_planned:"Planejada", tvst_pilot:"Piloto", imp_skipped_types:"{n} linhas ignoradas: episódios, jogos e outras entradas que não são filmes nem séries", backup_share_title:"Backup do Cinemail", backup_share_dialog:"Salve ou envie seu backup do Cinemail", toast_new_rec_one:"{name} te enviou “{title}”", toast_new_list_invite:"{name} te convidou para a lista “{title}”", join_list_named:"Entrar na lista “{name}”?", list_delete_named:"Excluir “{name}”?", list_leave_named:"Sair de “{name}”?", wd_label:"Assistido em", wd_clear:"Sem data", backup_lists_missing:"Não criadas: {names}. Os filmes delas foram para a sua lista pessoal.", acct_btn:"Conta", lb_how:"Como exportar do Letterboxd", lb_hint:"A exportação fica no site do Letterboxd: letterboxd.com → Settings → Data → Export Your Data.<br>Você recebe um .zip. Abra-o (no iPhone: toque nele no app Arquivos) e escolha aqui <b>watched.csv</b> ou <b>ratings.csv</b>.<br><b>watchlist.csv</b> é a sua lista para ver: importe-a como um arquivo separado." },
+  tr:{ media_tv:"dizi", tvst_returning:"Devam ediyor", tvst_ended:"Sona erdi", tvst_canceled:"İptal edildi", tvst_production:"Yapım aşamasında", tvst_planned:"Planlandı", tvst_pilot:"Pilot", imp_skipped_types:"{n} satır atlandı: bölümler, oyunlar ve film ya da dizi olmayan diğer kayıtlar", backup_share_title:"Cinemail yedeği", backup_share_dialog:"Cinemail yedeğini kaydet veya gönder", toast_new_rec_one:"{name} sana “{title}” gönderdi", toast_new_list_invite:"{name} seni “{title}” listesine davet etti", join_list_named:"“{name}” listesine katılmak ister misin?", list_delete_named:"“{name}” silinsin mi?", list_leave_named:"“{name}” listesinden çıkılsın mı?", wd_label:"İzlenme tarihi", wd_clear:"Tarihsiz", backup_lists_missing:"Oluşturulamadı: {names}. Filmleri kişisel listene eklendi.", acct_btn:"Hesap", lb_how:"Letterboxd'dan nasıl dışa aktarılır", lb_hint:"Dışa aktarma Letterboxd web sitesinde: letterboxd.com → Settings → Data → Export Your Data.<br>Bir .zip dosyası gelir. Onu aç (iPhone'da Dosyalar'da üzerine dokun) ve burada <b>watched.csv</b> ya da <b>ratings.csv</b> seç.<br><b>watchlist.csv</b> izleme listendir - onu ayrı bir dosya olarak içe aktar." },
+  ja:{ media_tv:"ドラマ", tvst_returning:"継続中", tvst_ended:"終了", tvst_canceled:"打ち切り", tvst_production:"制作中", tvst_planned:"企画中", tvst_pilot:"パイロット", imp_skipped_types:"{n}行をスキップしました: エピソード、ゲームなど、映画でもシリーズでもない項目", backup_share_title:"Cinemailのバックアップ", backup_share_dialog:"Cinemailのバックアップを保存または送信", toast_new_rec_one:"{name}さんから「{title}」が届きました", toast_new_list_invite:"{name}さんがリスト「{title}」に招待しています", join_list_named:"リスト「{name}」に参加しますか?", list_delete_named:"「{name}」を削除しますか?", list_leave_named:"「{name}」から抜けますか?", wd_label:"観た日", wd_clear:"日付なし", backup_lists_missing:"作成できませんでした: {names}。その映画は個人リストに入りました。", acct_btn:"アカウント", lb_how:"Letterboxdからの書き出し方法", lb_hint:"書き出しはLetterboxdのウェブサイトで行います: letterboxd.com → Settings → Data → Export Your Data。<br>.zipファイルが届きます。開いて（iPhoneでは「ファイル」でタップ）、ここで<b>watched.csv</b>または<b>ratings.csv</b>を選んでください。<br><b>watchlist.csv</b>は観たいリストです。別のファイルとして読み込んでください。" },
 };
 function _toggleHint(btn, id) {
   const e = document.getElementById(id);
@@ -5416,6 +5429,9 @@ const _MAIL_DOMAINS = [
   // Настоящие ящики, похожие на соседей одной буквой: без них подсказка переписывала адрес на
   // чужой (foxmail.com -> hotmail.com, vp.pl -> wp.pl). Повторная проверка кода 9 окт, #15.
   'foxmail.com','q.com','vp.pl','go2.pl','online.de','myrambler.ru',
+  // ttmail.com - почта Türk Telekom (турецкий в наборе), xmail.ru - тоже ящик: оба в двух буквах от gmail.com и
+  // mail.ru, и подсказка предлагала чужой адрес (#7, обзор 9 нояб).
+  'ttmail.com','xmail.ru',
   'gmail.com','googlemail.com','yahoo.com','yahoo.co.uk','hotmail.com','hotmail.co.uk',
   'outlook.com','outlook.co.uk','live.com','msn.com','icloud.com','me.com','mac.com',
   'aol.com','proton.me','protonmail.com','protonmail.ch','pm.me','tutanota.com','tuta.io',
@@ -5805,7 +5821,11 @@ const _obTotal = () => document.querySelectorAll('.ob-slide').length;
 function _obDots() {
   const box = document.getElementById('ob-dots');
   if (!box || box.children.length === _obTotal()) return;
-  box.innerHTML = Array.from({ length: _obTotal() }, (_, i) => `<div class="ob-dot" onclick="_obGoTo(${i})"></div>`).join('');
+  // ТОЧКИ - ПОКАЗАТЕЛЬ, А НЕ КНОПКИ (#149, #112). Мишень 6x6 px в div: палец попадал в соседнюю точку или
+  // мимо, клавиатура и VoiceOver их не видели, а 44 px на каждую из одиннадцати не помещаются в ряд.
+  // Листают свайп, Next и стрелки клавиатуры; для диктора ряд - «3 / 11».
+  box.setAttribute('role', 'img');
+  box.innerHTML = Array.from({ length: _obTotal() }, () => `<span class="ob-dot" aria-hidden="true"></span>`).join('');
 }
 
 // Строки мест на слайде карты - как в настоящем списке: тип и страна на языке интерфейса
@@ -5826,6 +5846,7 @@ function _obGoTo(idx) {
   if (wrap) wrap.style.transform = `translateX(-${idx * 100}vw)`;
   _obPlaySlideAnim(idx);
   document.querySelectorAll('.ob-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+  document.getElementById('ob-dots')?.setAttribute('aria-label', `${idx + 1} / ${_obTotal()}`);
   const nextBtn = document.getElementById('ob-next-btn');
   const skipBtn = document.getElementById('ob-skip-btn');
   if (nextBtn) {
@@ -5836,7 +5857,8 @@ function _obGoTo(idx) {
     }
   }
   if (skipBtn) skipBtn.style.visibility = idx === _obTotal() - 1 ? 'hidden' : 'visible';
-  if (idx === _obTotal() - 1 && !_obPopcornPlayed) { _obPopcornPlayed = true; setTimeout(_obFinalePopcorn, 350); }
+  // Попкорн - движение, как и остальные анимации слайдов, и при «Уменьшить движение» не летит (#113).
+  if (idx === _obTotal() - 1 && !_obPopcornPlayed && !_obReduceMotion()) { _obPopcornPlayed = true; setTimeout(_obFinalePopcorn, 350); }
 }
 let _obPopcornPlayed = false;
 function _popcornPieceSVG(sz){
@@ -5902,7 +5924,7 @@ function _obTween(from, to, dur, onUpd, onDone){
 function _obSetStars(spans, v){
   spans.forEach((s, i) => {
     const f = Math.max(0, Math.min(100, (v - i) * 100));
-    s.style.backgroundImage = `linear-gradient(90deg,var(--primary) ${f}%,#333 ${f}%)`;
+    s.style.backgroundImage = `linear-gradient(90deg,var(--primary) ${f}%,var(--star-empty) ${f}%)`;
     const near = Math.max(0, 1 - Math.abs((i + 0.5) - v));
     s.style.transform = `scale(${1 + near * 0.16})`;
   });
@@ -6066,6 +6088,20 @@ function _maybeShowOnboarding() {
   return true;
 }
 
+// Ссылки-действия без href (вход, регистрация, «Позже») - кнопки и для клавиатуры (#139): у них role="button"
+// и tabindex, а Enter и пробел нажимают их, как настоящую кнопку. Делегировано: так и для строк из шаблонов.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const el = e.target;
+  if (el && el.matches && el.matches('a[role="button"]:not([href])')) { e.preventDefault(); el.click(); }
+});
+// Стрелки листают тур с клавиатуры (#112): точки больше не кнопки, а Next ведёт только вперёд.
+document.addEventListener('keydown', e => {
+  const ob = document.getElementById('screen-onboarding');
+  if (!ob || getComputedStyle(ob).display === 'none' || (e.target.closest && e.target.closest('input, textarea'))) return;
+  if (e.key === 'ArrowRight' && _obSlide < _obTotal() - 1) _obGoTo(_obSlide + 1);
+  else if (e.key === 'ArrowLeft' && _obSlide > 0) _obGoTo(_obSlide - 1);
+});
 let _currentScreen = null;   // какой экран входа открыт сейчас; см. слушатель SIGNED_IN
 function showScreen(name) {
   _currentScreen = name;
@@ -6133,14 +6169,14 @@ async function doSignIn() {
       // Likely a new user who typed signup data into the login form. Offer a clear
       // path to Create Account, carrying what they already typed.
       const el = document.getElementById("signin-error");
-      el.innerHTML = `${t('err_bad_login')} <a onclick="_signinToSignup()" style="color:var(--primary);font-weight:700;cursor:pointer;text-decoration:underline">${t('signin_create_cta')}</a>`;
+      el.innerHTML = `${t('err_bad_login')} <a role="button" tabindex="0" onclick="_signinToSignup()" style="color:var(--primary);font-weight:700;cursor:pointer;text-decoration:underline">${t('signin_create_cta')}</a>`;
       el.classList.add("show");
     } else if (_isUnconfirmed(e)) {
       // Адрес не подтверждён: письмо ушло в спам или устарело. Раньше это было «Что-то пошло
       // не так», без слова о почте и без способа получить письмо снова. Проверка кода 9 окт, #9.
       showSignInError(t('err_email_unconfirmed'));
       document.getElementById("signin-error").insertAdjacentHTML("beforeend",
-        `<br><a onclick="_resendSignupLink()" style="color:var(--accent-text);font-weight:700;cursor:pointer">${escapeHtml(t('resend_link'))}</a>`);
+        `<br><a role="button" tabindex="0" onclick="_resendSignupLink()" style="color:var(--accent-text);font-weight:700;cursor:pointer">${escapeHtml(t('resend_link'))}</a>`);
     } else {
       showSignInError(_authErr(e));
     }
@@ -6323,9 +6359,9 @@ async function doSignUp() {
       if (fe) fe.value = email;
       showSignUpError(t('err_email_taken'));
       document.getElementById("signup-error").insertAdjacentHTML("beforeend",
-        `<br><a onclick="showScreen('signin')" style="color:var(--accent-text);font-weight:700;cursor:pointer">${t('sign_in')}</a>`
+        `<br><a role="button" tabindex="0" onclick="showScreen('signin')" style="color:var(--accent-text);font-weight:700;cursor:pointer">${t('sign_in')}</a>`
         + `<span style="opacity:.5"> · </span>`
-        + `<a onclick="showScreen('forgot')" style="color:var(--accent-text);font-weight:700;cursor:pointer">${t('forgot_link')}</a>`);
+        + `<a role="button" tabindex="0" onclick="showScreen('forgot')" style="color:var(--accent-text);font-weight:700;cursor:pointer">${t('forgot_link')}</a>`);
       btn.textContent = t('sign_up'); btn.disabled = false; return;
     }
     if (data.user) { try { await sbClient.from("profiles").upsert({ id: data.user.id, display_name: uniqueName }); } catch(e2) {} }
@@ -6540,6 +6576,7 @@ function _resetAccountState(prevUid, { wipeLocal = false } = {}) {
   // Идущий импорт принадлежит прежнему аккаунту (#22): без отмены он дописывал фильмы A в
   // библиотеку B, а тост «900 добавлено» видел B. Каждый цикл записи проверяет отмену прогона.
   try { if (ImportProgress.busy()) ImportProgress.cancel(); } catch (e) {}
+  _inboxReadsSynced = false; clearTimeout(_inboxReadsTimer);   // метки прочитанного - свои у каждого (#52)
   stopInboxPolling();
   currentUser = null;
   watchHistory = [];
@@ -6552,7 +6589,12 @@ function _resetAccountState(prevUid, { wipeLocal = false } = {}) {
   // переписке и увидеть в поле чужой недописанный текст.
   for (const k of Object.keys(_invDrafts)) delete _invDrafts[k];
   _invRenderDeferred = false;
-  try { if (typeof _map !== 'undefined' && _map) _mapsShowAll(); } catch (e) {}
+  // Карта забывает и «Рядом», и путь прежнего человека (#110): иначе следующий видел «← Рядом с тобой» и
+  // список мест вокруг точки прежнего, хотя политика обещает, что местоположение нигде не хранится.
+  try {
+    _mapsNear = null; _mapsNearOn = false; _mapsGeoPushed = false; _mapsStack.length = 0; _mapsFilmFrom = null;
+    if (typeof _map !== 'undefined' && _map) _mapsShowAll();
+  } catch (e) {}
   _tasteCache = null; _lastSeeds = [];
   _srchGen++; _srch = null; _picksRemaining = null; _picksSpent.clear();
   // Пути назад принадлежат прежнему человеку: его последний запрос не показывается следующему.
@@ -6649,7 +6691,14 @@ async function signOut() {
   // Токен пуша освобождается ДО выхода: удалить свою строку можно, только пока сессия жива.
   // Иначе телефон продолжал получать пуши прежнего владельца, а новый - не получал никаких.
   if (_deviceToken && prev) {
-    try { await sbClient.from('device_tokens').delete().eq('token', _deviceToken); } catch (e) {}
+    // supabase-js на сбой сети возвращает { error }, а не бросает (#5): строка оставалась за прежним
+    // владельцем, и после выхода без сети телефон продолжал получать его пуши с превью на экране
+    // блокировки. Не удалось удалить - снимаем регистрацию пушей на самом устройстве: старый токен
+    // перестаёт доставлять, а следующий вход в настоящий аккаунт получит новый и заберёт его себе.
+    let released = false;
+    try { const { error } = await sbClient.from('device_tokens').delete().eq('token', _deviceToken); released = !error; } catch (e) {}
+    if (!released) { try { const P = _pushPlugin(); if (P && P.unregister) await P.unregister(); } catch (e) {} _pushWired = false; }
+    _deviceToken = null;
   }
   // scope 'local': выход на этом устройстве. По умолчанию supabase-js выходит ВЕЗДЕ и
   // отзывает все токены - выход на телефоне выкидывал человека и с ноутбука.
@@ -6837,7 +6886,6 @@ const QUOTES = [
   { text: "Je veux devenir immortel, et puis mourir.", source: "À bout de souffle (1960)" },
   { text: "Les temps sont durs pour les rêveurs.", source: "Le Fabuleux Destin d'Amélie Poulain (2001)" },
   { text: "Jusqu'ici tout va bien.", source: "La Haine (1995)" },
-  { text: "Ho visto cose che voi umani non potete immaginare.", source: "La Dolce Vita (1960)" },
   // ── Tarkovsky / Eastern Europe ──
   { text: "Let everything that's been planned come true. Let them believe.", source: "Stalker (1979)" },
   { text: "We don't want to conquer space at all. We want to expand Earth endlessly.", source: "Solaris (1972)" },
@@ -6858,7 +6906,7 @@ const QUOTES = [
   { text: "I drink your milkshake!", source: "There Will Be Blood (2007)" },
   { text: "You met me at a very strange time in my life.", source: "Fight Club (1999)" },
   // ── Lynch ──
-  { text: "It is happening again.", source: "Twin Peaks (1991)" },
+  { text: "It is happening again.", source: "Twin Peaks (1990)" },   // «Lonely Souls», ноябрь 1990 (#17)
   { text: "This whole world's wild at heart and weird on top.", source: "Wild at Heart (1990)" },
   // ── Coens ──
   { text: "The Dude abides.", source: "The Big Lebowski (1998)" },
@@ -6867,7 +6915,6 @@ const QUOTES = [
   { text: "He remembers those vanished years, as though looking through a dusty window pane.", source: "In the Mood for Love (2000)" },
   { text: "You know what kind of plan never fails? No plan.", source: "Parasite (2019)" },
   { text: "Even though I'm no better than a beast, don't I have the right to live?", source: "Oldboy (2003)" },
-  { text: "The future is now, old man.", source: "Drive (2011)" },
   // ── On cinema itself ──
   { text: "A film is a ribbon of dreams.", source: "Orson Welles" },
   { text: "Cinema is a matter of what's in the frame and what's out.", source: "Martin Scorsese" },
@@ -6890,39 +6937,9 @@ async function workerFetch(path, body) {
 
 
 
-function formatReset(iso) {
-  if (!iso) return "midnight UTC";
-  const reset = new Date(iso);
-  const diffMs = reset - Date.now();
-  if (diffMs <= 0) return "soon";
-  const days = Math.floor(diffMs / 86400000);
-  const hours = Math.floor((diffMs % 86400000) / 3600000);
-  const minutes = Math.floor((diffMs % 3600000) / 60000);
-  // The budget is weekly now, so a reset is routinely days away. Without this the
-  // sheet said "in 147h 12m", which is a number rather than an answer.
-  if (days > 0) return `in ${days}d ${hours}h`;
-  return hours > 0 ? `in ${hours}h ${minutes}m` : `in ${minutes}m`;
-}
 
 
-function showLimitExplainer(data, resetStr) {
-  const ov = document.createElement("div");
-  ov.className = "overlay";
-  ov.onclick = () => ov.remove();
-  ov.innerHTML = `
-    <div style="padding:20px;width:100%;display:flex;justify-content:center" onclick="event.stopPropagation()">
-      <div class="modal-sheet" style="max-width:340px">
-        <div class="sheet-label" style="color:var(--primary)" data-i18n="picks_limit">PICKS LIMIT REACHED</div>
-        <div class="sheet-title">You've used all ${data.limit||10} personal picks this week</div>
-        <div style="color:#bbb;font-size:13px;line-height:1.6;margin-bottom:14px">Resets ${resetStr}. Search and watchlist still work, only personal picks are paused.</div>
-        <div style="color:var(--muted);font-size:12px;line-height:1.6;margin-bottom:18px;padding:10px 12px;background:rgba(255,255,255,0.03);border-radius:8px;border:1px solid var(--border)" data-i18n="picks_limit_why">The weekly budget is what keeps Cinemail free for everyone.</div>
-        <button class="btn-modal-save" style="width:100%" onclick="this.closest('.overlay').remove()" data-i18n="got_it">Got It</button>
-      </div>
-    </div>`;
-  document.body.appendChild(ov);
-}
 
-let _aiQuota = { remaining: null, limit: null };
 
 // ── Supabase ──────────────────────────────────────────────────────────────────
 async function sbFetch(path, opts = {}) {
@@ -6979,6 +6996,10 @@ async function loadHistoryFromDB() {
   // перезагрузка из onSignedIn могла лечь в watchHistory уже после выхода по событию, и
   // следующий видел чужие фильмы. Проверка кода 9 окт, #19.
   const gen = _acctGen;
+  // Поздний ответ не затирает свежий (#12): фоновое перечитывание, начатое раньше удаления или правки,
+  // возвращалось позже и клало старую библиотеку в память и в офлайн-копию. Ответ, после которого уже
+  // начато новое чтение, отдаёт то, что есть, и копию не пишет.
+  const seq = ++_histSeq;
   const sharedIds = (_listsCache || []).map(l => l.id).filter(Boolean);
   // id последним ключом: без него порядок строк с одинаковыми sort_order и created_at не
   // определён, и страницы ниже могли бы перекрываться или терять строки на стыке.
@@ -6999,10 +7020,12 @@ async function loadHistoryFromDB() {
     if (page.length < PAGE || rows.length > 100000) break;
   }
   if (gen !== _acctGen) throw new Error('account_changed');
+  if (seq !== _histSeq) return watchHistory;
   const mapped = rows.map(_rowToEntry);
   _cacheSaveHistory(mapped);
   return mapped;
 }
+let _histSeq = 0;
 // Строка базы -> запись библиотеки. Отдельно, чтобы confirmAdd мог положить в память строку,
 // которую вернула запись, когда перечитать библиотеку не удалось (#25).
 function _rowToEntry(r) {
@@ -7090,8 +7113,14 @@ function _tmdbLang() {
 function _watchRegion() {
   const stored = localStorage.getItem('cm_watch_region');
   if (stored) return stored;
-  const loc = (navigator.language || '').split('-')[1];
-  if (loc) return loc.toUpperCase();
+  // Страна - это двухбуквенная часть тега, а не любая вторая (#16): у «es-419» вторая часть - регион
+  // Латинской Америки, у «zh-Hant-TW» - письмо, и «Где смотреть» брало сервисы чужой страны. Ищем по всем
+  // языкам устройства; у «es-419» без страны берём Мексику, самый большой рынок региона.
+  for (const tag of [navigator.language, ...(navigator.languages || [])].filter(Boolean)) {
+    const cc = String(tag).split('-').slice(1).find(x => /^[A-Za-z]{2}$/.test(x));
+    if (cc) return cc.toUpperCase();
+    if (/-419$/.test(tag)) return 'MX';
+  }
   return ({ en:'US', ru:'RU', uk:'UA', ka:'GE', es:'ES', fr:'FR', de:'DE', it:'IT', pt:'BR', tr:'TR', ja:'JP' })[_lang] || 'US';
 }
 function _setWatchRegion(code) {
@@ -7241,33 +7270,6 @@ function _normTitle(x) {
     .replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}]/gu, "");
 }
 
-async function tmdbResolveTitle(title, year, type) {
-  const isTv = type === "tv";
-  const path = isTv ? "/search/tv" : "/search/movie";
-  const yearKey = isTv ? "first_air_date_year" : "primary_release_year";
-  const norm = _normTitle;
-  let results = [];
-  if (year) {
-    const r = await tmdbFetch(`${path}?query=${encodeURIComponent(title)}&${yearKey}=${encodeURIComponent(year)}&include_adult=false`);
-    results = r.results || [];
-  }
-  if (!results.length) {
-    const r = await tmdbFetch(`${path}?query=${encodeURIComponent(title)}&include_adult=false`);
-    results = r.results || [];
-  }
-  if (!results.length) return null;
-  // An exact title match beats TMDB's own ranking: with the year pinned to 2010, "2012"
-  // still shares a page with "Defcon 2012" and "Metaphysia 2012".
-  const exact = results.find(r => norm(r.title || r.name) === norm(title));
-  const r = exact || results[0];
-  return {
-    id: r.id, tmdbID: String(r.id), type: isTv ? "tv" : "movie",
-    Title: r.title || r.name,
-    Year: (r.release_date || r.first_air_date || "").slice(0,4),
-    Poster: r.poster_path ? TMDB_IMG + r.poster_path : "",
-    Rating: _ratingOf(r), Genre: ""
-  };
-}
 
 async function tmdbSearch(q) {
   const [enRes, multiRes] = await Promise.all([
@@ -7357,7 +7359,9 @@ async function tmdbDetail(id, type) {
   type = type || "movie";
   // release_dates - для блока «В кино»: тем же обращением, отдельного запроса не стоит.
   let detail = await tmdbFetch(`/${type}/${id}?language=${_tmdbLang()}&append_to_response=watch/providers${type === 'movie' ? ',release_dates' : ''}`);
-  if (!detail.title && !detail.name) {
+  // Другой тип - только когда TMDB ответил «такого нет» (404), а не при отказе (#13): 5xx, таймаут и лимит
+  // открывали сериал с тем же номером, то есть чужое произведение. 404 остаётся ради старых строк без типа.
+  if (!detail.title && !detail.name && detail.error === 'http_404') {
     const alt = type === "movie" ? "tv" : "movie";
     const altDetail = await tmdbFetch(`/${alt}/${id}?language=${_tmdbLang()}&append_to_response=watch/providers`);
     if (altDetail.title || altDetail.name) { detail = altDetail; type = alt; }
@@ -7422,7 +7426,7 @@ async function tmdbDetail(id, type) {
     NextSeason: detail.next_episode_to_air?.season_number ?? null,
     NextEpisode: detail.next_episode_to_air?.episode_number ?? null,
     LastAirDate: detail.last_air_date || null,
-    TvStatus: detail.status || null,          // English literal, see _tvStateLabel
+    TvStatus: detail.status || null,          // English literal, see _tvStateLabel (ниже)
     InProduction: detail.in_production ?? null,
     Networks: (detail.networks||[]).map(n=>n.name).join(", "),
     WatchAll: detail["watch/providers"]?.results || {},
@@ -7573,7 +7577,7 @@ function starsHTML(n, size=13) {
   const v = Number(n) || 0;
   return [0,1,2,3,4].map(i => {
     const fill = Math.max(0, Math.min(100, (v - i) * 100));
-    return `<span style="font-size:${size}px;display:inline-block;background:linear-gradient(90deg,var(--primary) ${fill}%,#333 ${fill}%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent">★</span>`;
+    return `<span style="font-size:${size}px;display:inline-block;background:linear-gradient(90deg,var(--primary) ${fill}%,var(--star-empty) ${fill}%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent">★</span>`;
   }).join("");
 }
 
@@ -7875,7 +7879,7 @@ function movieCardHTML(m, why) {
   // он может не только от TMDB (проверка кода 9 окт, #103 - тогда из ответа модели).
   const rating = m.Rating ? ` · ★ ${escapeHtml(String(m.Rating))}` : "";
   const genre = m.Genre ? ` · ${escapeHtml(String(m.Genre).split(",")[0])}` : "";
-  const mediaTag = m.type === "tv" ? ` · TV` : "";
+  const mediaTag = m.type === "tv" ? ` · ${escapeHtml(t('media_tv'))}` : "";   // на языке интерфейса (#64)
   const key = regMovie(m);
   let actionBtns = "";
   if (status === "watched") {
@@ -8214,7 +8218,13 @@ async function doSearch() {
     // и запускали подборку чешского или итальянского кино: на «прагу» один фильм, «Restore
     // Point», и списанное нажатие (проверка test-1, 15 окт). Фильмы, снятые в городе, - это карта,
     // а не кино этой страны. _cityFor отвечает, только когда в запросе нет ничего, кроме города.
-    const picksRun = !wholeTitle && !nearTitle && !city && (wouldPick || (fullyRead && !famous && wouldPickBare));
+    // ОДИН ГОД И НЕПОНЯТЫЕ СЛОВА - ЭТО НАЗВАНИЕ С ОПЕЧАТКОЙ (#71). «Spirited Awya 2001»: TMDB названия не
+    // нашёл, разбор понял только год, и год списывал подборку «фильмы 2001 года», а подсказка
+    // «Возможно, имелось в виду» не звалась вовсе. Год сам по себе поводом для подборки не служит, пока
+    // рядом стоят слова, которых не понял никто; «фильмы 2001» (без таких слов) остаётся подборкой.
+    const _yearOnly = !!(c && c.year && (c.restToks || []).length && !(c.movement || c.person || c.country || c.curated
+      || (c.genreIds || []).length || c.keyword || c.decade || c.quality || c.recent || (c.notGenreIds || []).length));
+    const picksRun = !wholeTitle && !nearTitle && !city && !_yearOnly && (wouldPick || (fullyRead && !famous && wouldPickBare));
     // Известное название, а разбор понял слова: фильм сверху, подборка по словам - строкой.
     const offerPicks = !picksRun && !city && ((fullTitle && !unreadWord) || nearTitle) && wouldPickBare && (c.chips || []).length > 0;
     if (c) c.chips = (c.chips || []).slice().sort((a, b) => a.toks[0] - b.toks[0]);
@@ -8317,7 +8327,7 @@ async function _runQueryPicks(raw, c, showTitles, gen, free) {
     // подборка выходила даром.
     const j = _pickChainJoin(_pickFacets(c), gen);
     if (j && !j.pending) { spent = { ok: true }; freeWhy = 'refine'; }
-    else if (_picksRemaining === 0) spent = await _spendPick(key);
+    else if (_picksLeft() === 0) spent = await _spendPick(key);
     else {
       chain = j ? j.t : _pickChainStart(_pickFacets(c), gen);
       toPay = true;
@@ -8447,8 +8457,11 @@ const _cityKey = x => String(x || '').toLowerCase().replace(/ё/g, 'е').normali
 const _CITY_STOP = new Set(['в', 'во', 'из', 'про', 'где', 'снимали', 'кино', 'фильм', 'фильмы', 'у', 'кіно', 'фільм', 'фільми',
   'in', 'at', 'from', 'film', 'films', 'movie', 'movies', 'filmed', 'shot', 'en', 'a', 'dans', 'de', 'nel', 'nella', 'im', 'aus', 'peliculas', 'filme']);
 function _citiesLoad() {
+  // Сбой загрузки не запоминается (#75): пустая карта на всю сессию прятала строку «Места съёмок» до
+  // перезагрузки. Не загрузилось - этот поиск без города, а следующий попробует снова.
   if (!_citiesP) _citiesP = fetch('maps-cities.json?v=' + encodeURIComponent(_appVersion()))
-    .then(r => r.ok ? r.json() : { c: [] }).catch(() => ({ c: [] }))
+    .then(r => { if (!r.ok) throw new Error('http_' + r.status); return r.json(); })
+    .catch(() => { _citiesP = null; return { c: [] }; })
     .then(d => {
       const m = new Map();
       for (const row of d.c || []) for (const nm of [row[2], ...Object.values(row[3] || {})]) {
@@ -8631,7 +8644,7 @@ async function _searchLike(id, type, title) {
   // после фильтра библиотеки и отказ TMDB нажатия не стоят. Нажатий ноль - сервер скажет сразу.
   const key = 'like:' + type + id, head = () => _srchSect(t('search_like').replace('{title}', () => title));
   const repeat = _picksPaid(key);
-  if (!repeat && _picksRemaining === 0) {
+  if (!repeat && _picksLeft() === 0) {
     const sp = await _spendPick(key);
     if (gen !== _srchGen) return;
     if (!sp.ok) { box.innerHTML = head() + _picksOutHTML(); return; }
@@ -8716,7 +8729,7 @@ function clickableNames(str, closeModal) {
     const safe = escapeJsAttr(name.trim());
     // Use back-nav-friendly transition when called from inside detail modal
     const handler = closeModal ? `_transitionToPerson('${safe}')` : `openPerson('${safe}')`;
-    return `<span onclick="${handler}" style="cursor:pointer;color:#ddd;border-bottom:1px dotted rgba(255,255,255,0.2);transition:color .15s;white-space:nowrap" onmouseover="this.style.color='var(--primary)';this.style.borderBottomColor='var(--primary)'" onmouseout="this.style.color='#ddd';this.style.borderBottomColor='rgba(255,255,255,0.2)'">${escapeHtml(name.trim())}</span>`;
+    return `<span onclick="${handler}" style="cursor:pointer;color:#ddd;border-bottom:1px dotted rgba(255,255,255,0.2);transition:color .15s;white-space:nowrap" onpointerenter="if(event.pointerType==='mouse'){this.style.color='var(--primary)';this.style.borderBottomColor='var(--primary)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.color='#ddd';this.style.borderBottomColor='rgba(255,255,255,0.2)'}">${escapeHtml(name.trim())}</span>`;
   }).join('<span style="color:var(--muted)">, </span>');
 }
 
@@ -8945,7 +8958,7 @@ async function openDetail(id, type) {
     })();
 
     const _tvState = (!d.NextAirDate && d.TvStatus)
-      ? `<div class="crew-label">${t('tv_status')}</div><div class="crew-val">${escapeHtml(d.TvStatus)}${d.LastAirDate ? ` · ${t('tv_last_aired')} ${escapeHtml(String(d.LastAirDate).slice(0,4))}` : ""}</div>`
+      ? `<div class="crew-label">${t('tv_status')}</div><div class="crew-val">${escapeHtml(_tvStateLabel(d.TvStatus))}${d.LastAirDate ? ` · ${t('tv_last_aired')} ${escapeHtml(String(d.LastAirDate).slice(0,4))}` : ""}</div>`
       : "";
 
     // Форма слова по правилам языка, а не по английскому «один или много»: в русском и
@@ -9203,7 +9216,9 @@ function _applyAvatar() {
     } else {
       el.classList.remove('av-glyph');   // or ::after keeps drawing over the initial
       el.textContent = initial;
-      el.style.backgroundColor = color;
+      // Фон - тот же цвет после псевдонима, по которому считается буква (#65): старый фиолетовый
+      // рисовался как есть, а тёмная буква подбиралась под золото, 3.18:1 вместо 5.7:1.
+      el.style.backgroundColor = _avatarColor(color);
       el.style.color = _avatarInk(color);
       el.style.fontSize = fontPx;
     }
@@ -9337,7 +9352,7 @@ function _avatarMarkup(userId, fallbackName, size, cls) {
   const label = sprite ? '' : escapeHtml((p.name || fallbackName || '?').charAt(0).toUpperCase());
   const surface = sprite
     ? `background-color:${_avatarDiscColor(color)};--av-ink:${_avatarGlyphInk(color)};${sprite}`
-    : `background:${color};color:${_avatarInk(color)};`;
+    : `background:${_avatarColor(color)};color:${_avatarInk(color)};`;   // фон после псевдонима, как буква (#65)
   const klass = ((cls || '') + (sprite ? ' av-glyph' : '')).trim();
   return `<div class="${klass}" style="width:${size}px;height:${size}px;border-radius:50%;${surface}display:flex;align-items:center;justify-content:center;font-size:${Math.round(size*0.5)}px;line-height:1;flex-shrink:0">${label}</div>`;
 }
@@ -9383,7 +9398,7 @@ function streamingLinks(query, compact) {
   const links = [
     { label: "Spotify",
       icon: `<svg width="16" height="16" viewBox="0 0 168 168"><circle cx="84" cy="84" r="84" fill="#1DB954"/><path d="M120.7 116.4c-1.6 2.7-5.1 3.5-7.7 1.9-21.2-13-47.9-15.9-79.3-8.7-3 .7-6.1-1.2-6.8-4.2-.7-3 1.2-6.1 4.2-6.8 34.4-7.9 64-4.5 87.8 10.1 2.7 1.6 3.5 5.1 1.9 7.7zm10.2-22.8c-2 3.4-6.4 4.5-9.8 2.5-24.3-14.9-61.3-19.3-90-10.5-3.7 1.1-7.6-1-8.7-4.7-1.1-3.7 1-7.6 4.7-8.7 32.8-10 73.5-5.1 101.3 12 3.4 2 4.5 6.4 2.5 9.8zm.9-23.8c-29.1-17.3-77.2-18.9-105-10.5-4.5 1.4-9.2-1.2-10.5-5.6-1.4-4.5 1.2-9.2 5.6-10.5 31.9-9.7 84.9-7.8 118.4 12.1 4 2.4 5.4 7.6 3 11.6-2.4 4.1-7.6 5.4-11.6 3z" fill="white"/></svg>`,
-      deep: `spotify:search:${query}`, web: `https://open.spotify.com/search/${q}` },
+      deep: `spotify:search:${encodeURIComponent(query)}`, web: `https://open.spotify.com/search/${q}` },
     { label: "Apple Music",
       icon: `<svg width="16" height="16" viewBox="0 0 16 16"><defs><linearGradient id="apm2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f984a0"/><stop offset="100%" stop-color="#d3001a"/></linearGradient></defs><rect width="16" height="16" rx="3.5" fill="url(#apm2)"/><path fill-rule="evenodd" d="M10.9 2.5 6.13 3.46a.5.5 0 0 0-.46.49v5.95c0 .14-.01.27-.1.39-.1.11-.22.15-.35.18l-.31.06c-.5.1-.91.56-.91 1.1 0 .6.5 1.1 1.1 1.1.17 0 .34-.04.5-.12.43-.2.72-.64.72-1.13V5.2l3.83-.77v3.96c0 .14-.01.28-.1.39-.1.12-.22.15-.35.18l-.31.06c-.5.1-.91.56-.91 1.1 0 .6.5 1.1 1.1 1.1.17 0 .34-.04.5-.12.43-.2.72-.64.72-1.13V3.0a.5.5 0 0 0-.6-.49z" fill="white"/></svg>`,
       deep: `music://music.apple.com/search?term=${q}`, web: `https://music.apple.com/search?term=${q}` },
@@ -9395,14 +9410,14 @@ function streamingLinks(query, compact) {
     return `<div style="display:flex;gap:7px;margin-top:8px">
       ${links.map(s => {
         const onclick = s.deep ? `openStreaming('${escapeJsAttr(s.deep)}','${escapeJsAttr(s.web)}')` : `window.open('${escapeJsAttr(s.web)}','_blank')`;
-        return `<button title="${s.label}" onclick="${onclick}" style="width:30px;height:30px;border-radius:${s.label==='Spotify'?'50%':'8px'};background:transparent;border:1px solid rgba(255,255,255,0.12);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:border-color .15s" onmouseover="this.style.borderColor='rgba(255,255,255,0.4)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.12)'">${s.icon}</button>`;
+        return `<button title="${s.label}" onclick="${onclick}" style="width:30px;height:30px;border-radius:${s.label==='Spotify'?'50%':'8px'};background:transparent;border:1px solid rgba(255,255,255,0.12);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:border-color .15s" onpointerenter="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.4)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.12)'}">${s.icon}</button>`;
       }).join("")}
     </div>`;
   }
   return `<div style="display:flex;gap:7px;margin-top:8px;flex-wrap:wrap">
     ${links.map(s => {
       const onclick = s.deep ? `openStreaming('${escapeJsAttr(s.deep)}','${escapeJsAttr(s.web)}')` : `window.open('${escapeJsAttr(s.web)}','_blank')`;
-      return `<button onclick="${onclick}" style="display:flex;align-items:center;gap:7px;padding:6px 13px;border-radius:20px;background:transparent;border:1px solid rgba(255,255,255,0.12);cursor:pointer;transition:border-color .15s" onmouseover="this.style.borderColor='rgba(255,255,255,0.4)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.12)'">${s.icon}<span style="color:#ddd;font-size:11px;font-weight:500;white-space:nowrap">${s.label}</span></button>`;
+      return `<button onclick="${onclick}" style="display:flex;align-items:center;gap:7px;padding:6px 13px;border-radius:20px;background:transparent;border:1px solid rgba(255,255,255,0.12);cursor:pointer;transition:border-color .15s" onpointerenter="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.4)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.12)'}">${s.icon}<span style="color:#ddd;font-size:11px;font-weight:500;white-space:nowrap">${s.label}</span></button>`;
     }).join("")}
   </div>`;
 }
@@ -9540,7 +9555,7 @@ async function openPerson(name, personId) {
               ${posterHTML(m.Poster, m.Title, 40, 60)}
               <div class="card-body">
                 <div class="card-title">${escapeHtml(m.Title || "")}</div>
-                <div class="card-meta">${m.Year}${m.Rating ? ` · ★ ${m.Rating}` : ""}${m.type === "tv" ? " · TV" : ""}</div>
+                <div class="card-meta">${m.Year}${m.Rating ? ` · ★ ${m.Rating}` : ""}${m.type === "tv" ? ` · ${escapeHtml(t('media_tv'))}` : ""}</div>
                 ${role ? `<div style="color:var(--muted);font-size:11px;margin-top:2px;font-style:italic">${escapeHtml(role)}</div>` : ""}
               </div>
             </div>
@@ -9636,6 +9651,11 @@ function renderStars(v) { const row = document.getElementById('stars-row'); if (
 
 async function confirmAdd() {
   const m = currentAddMovie;
+  // Всё, что окно передало, - снимком в начале (#14): «Отмена» во время сохранения активна, и открытое
+  // за это время окно другого фильма перезаписывало общие переменные, которые читались после await:
+  // строка очереди фильма A не удалялась, тост приписывал A список фильма B, а closeAdd закрывал окно B.
+  const _st = currentAddStatus, _lid = currentAddListId, _stars = currentStars;
+  const _note = document.getElementById("add-note").value, _wd = document.getElementById("add-watched-at").value;
   const btn = document.getElementById("add-confirm-btn");
   // Подписи кнопки - через t(): литералы "Saving…" и "Save" после первого же сохранения
   // оставляли кнопку английской на любом языке (аудит 14 сен, пункт 22; рядом с #77).
@@ -9668,15 +9688,15 @@ async function confirmAdd() {
   // Фильм уже лежит в выбранном общем списке, его положил другой участник (свою строку нашёл
   // бы _mine выше). Вставка давала вторую строку того же фильма в том же списке - дубль у всех
   // участников. Проверка кода 9 окт, #26.
-  if (!existing && currentAddStatus === 'plan' && currentAddListId
-      && watchHistory.some(h => h.tmdbID === tmdbID && h.listId === currentAddListId)) {
+  if (!existing && _st === 'plan' && _lid
+      && watchHistory.some(h => h.tmdbID === tmdbID && h.listId === _lid)) {
     // Карточку закрываем, только если она видна (#10, как ниже, #77): иначе closeDetail обнулял
     // стек, и со страницы персоны крестик закрывал всё вместо возврата к фильму.
     closeAdd();
     const _dOv0 = document.getElementById("detail-overlay");
     if (_dOv0 && getComputedStyle(_dOv0).display !== "none") closeDetail();
     showToast(t('toast_film_already_in_list')
-      .replace('{title}', () => m.Title || '').replace('{name}', () => _getListName(currentAddListId)));
+      .replace('{title}', () => m.Title || '').replace('{name}', () => _getListName(_lid)));
     btn.textContent = t('save'); btn.disabled = false;
     return;
   }
@@ -9684,11 +9704,11 @@ async function confirmAdd() {
   let _queueGone = null;      // id удалённой строки очереди, если её удалили
   try {
     if (existing) {
-      const fields = { status: currentAddStatus };
-      if (currentAddStatus === "watched") {
-        fields.stars = currentStars;
-        fields.comment = document.getElementById("add-note").value;
-        fields.watched_at = document.getElementById("add-watched-at").value || null;
+      const fields = { status: _st };
+      if (_st === "watched") {
+        fields.stars = _stars;
+        fields.comment = _note;
+        fields.watched_at = _wd || null;
         // This used to also write `fields.list_id = null`, described as the film "moving" to the
         // global Watched view. It was not a move, it was a deletion: the row stopped recording
         // which list the film belonged to, nothing else held that fact, and no undo existed.
@@ -9716,21 +9736,21 @@ async function confirmAdd() {
       // fail silently, leaving a watched film sitting in the personal list for ever.
       // Safe to delete: a plan row carries no stars and no note (see the insert below, which
       // writes 0 and "" for plan), only the membership that is now spent.
-      if (currentAddStatus === "watched") {
+      if (_st === "watched") {
         const queueRow = _mine.find(h => h.id !== existing.id && !h.listId && h.status === 'plan');
         if (queueRow) { try { await deleteEntryFromDB(queueRow.id); _queueGone = queueRow.id; } catch (_) {} }
       }
     } else {
       _written = await saveEntryToDB({ tmdbID, title: m.Title||"", year: m.Year||"", poster: m.Poster||"",
-        stars: currentAddStatus==="plan"?0:currentStars,
-        comment: currentAddStatus==="plan"?"":document.getElementById("add-note").value,
-        status: currentAddStatus, mediaType: m.type||m.mediaType||"movie",
-        watchedAt: currentAddStatus === "watched" ? (document.getElementById("add-watched-at").value || null) : undefined,
+        stars: _st==="plan"?0:_stars,
+        comment: _st==="plan"?"":_note,
+        status: _st, mediaType: m.type||m.mediaType||"movie",
+        watchedAt: _st === "watched" ? (_wd || null) : undefined,
         composer: composer||null, director: director||null,
         cinematographer: cinematographer||null,
         actors: actors||null,
         runtime: runtime||null,
-        listId: currentAddListId });
+        listId: _lid });
     }
   } catch(e) {
     alert(t('err_could_not_save') + e.message);
@@ -9764,7 +9784,8 @@ async function confirmAdd() {
       _cacheSaveHistory(watchHistory); _clearTasteCache();
     }
   }
-  closeAdd();
+  if (currentAddMovie === m) closeAdd();   // окно другого фильма, открытое во время сохранения, не закрываем (#14)
+  else { btn.textContent = t('save'); btn.disabled = false; }
   // Карточку фильма закрываем, только если сохраняли из неё. Добавление со страницы персоны
   // (глаз и закладка у её фильмов) тоже вызывало closeDetail: тот прятал и так скрытое окно
   // фильма, обнулял _modalStack, а слой истории снимал все записи цепочки - персона оставалась
@@ -9778,10 +9799,10 @@ async function confirmAdd() {
   // Отмеченный просмотренным ушёл в «Просмотренное», а не в личный список: тост называл
   // «<имя>'s List» как раз тогда, когда фильм из этой очереди только что ушёл. Проверка кода
   // 9 окт, #30. Имя вкладки - то же, что на экране, без галочки.
-  const _where = currentAddStatus === 'watched'
+  const _where = _st === 'watched'
     ? t('tab_watched').replace(/^\s*✓\s*/, '')
-    : currentAddListId && currentAddListId !== 'personal'
-    ? (_listsCache.find(l => l.id === currentAddListId)?.name || t('lists_header'))
+    : _lid && _lid !== 'personal'
+    ? (_listsCache.find(l => l.id === _lid)?.name || t('lists_header'))
     : _personalListName();             // было «<имя>'s List» на любом языке и «My's List» без имени (#57)
   showToast(`${m.Title || ''} - ${_where}`.trim().replace(/^- /, ''));
   btn.textContent = t('save'); btn.disabled = false;
@@ -9895,7 +9916,8 @@ function _armDelete(id, btn) {
 }
 function _clearDelArm() {
   if (_delArmTimer) { clearTimeout(_delArmTimer); _delArmTimer = null; }
-  if (_delArmEl) { try { _delArmEl.classList.remove('hist-del-armed'); _delArmEl.textContent = '×'; } catch(e) {} }
+  // Тот же значок, что в шаблоне строки (#137): символ × из шрифта был другой толщины и размера.
+  if (_delArmEl) { try { _delArmEl.classList.remove('hist-del-armed'); _delArmEl.innerHTML = icon('x', 16); } catch(e) {} }
   _delArmId = null; _delArmEl = null;
 }
 // Same two-tap "arm then confirm" guard as history items, but for inbox chats —
@@ -10066,16 +10088,6 @@ const _shownSurprises = JSON.parse(sessionStorage.getItem("shownSurprises") || "
 const _surpriseModes = ["taste","taste","random","seasonal","taste","random"];
 let _surpriseModeIdx = Math.floor(Math.random() * _surpriseModes.length);
 function getSurpriseMode() { return _surpriseModes[(_surpriseModeIdx++) % _surpriseModes.length]; }
-function getSeasonalContext() {
-  const now = new Date(), month = now.getMonth()+1, day = now.getDay(), hour = now.getHours(), parts = [];
-  if (month===12||month===1) parts.push("winter / holiday season");
-  else if (month>=3&&month<=5) parts.push("spring");
-  else if (month>=6&&month<=8) parts.push("summer");
-  else parts.push("autumn");
-  if (day===5||day===6) parts.push("weekend"); else if (day===0) parts.push("Sunday"); else parts.push("weekday evening");
-  if (hour>=22) parts.push("late night"); else if (hour>=20) parts.push("evening");
-  return parts.join(", ");
-}
 
 // "Surprise me" is only impressive when it has taste to work from. Below this many
 // watched films it degrades into near-random suggestions, which wastes the killer
@@ -10096,20 +10108,6 @@ function _pickQualityHint(seen) {
   return `<div style="color:var(--muted);font-size:12px;text-align:center;padding:12px 8px 0;line-height:1.5">${escapeHtml(t(key).replace('{n}', seen))}</div>`;
 }
 
-// ── The draw ──────────────────────────────────────────────────────────────────
-// Press it and the app decides for you. It reads the list already on screen, picks one film,
-// and hands it over in the Cinemail envelope with "and the winner is...".
-//
-// Everything about it is deliberate and worth stating, because the obvious implementations are
-// worse. It touches NO network: the list is already in memory, so the draw works on a plane and
-// in a tunnel. It touches NO poster: the envelope and the phrase carry the moment, and a bare
-// title is enough - the value is that the decision left your hands, not that we rendered art.
-// And it writes NOTHING: a draw is not a commitment, so pressing it changes no data. Drawing
-// again is free, which is the point - the ritual survives a result you did not want.
-let _drawTimer = null;
-// Longer than it was, because there are now eighteen envelopes in flight and the scene needs
-// a beat to be looked at before it is taken away.
-const _DRAW_SPIN_MS = 1900;
 
 // ── Picks without a model ─────────────────────────────────────────────────────
 // The three Surprise Me buttons used to build a prompt and call Claude Haiku through the
@@ -10387,18 +10385,29 @@ async function _discoverPicks(mode) {
 // защита; защита придёт с воркером. Неясный ответ сервера нажатие не блокирует никогда.
 const _PICKS_WEEK = 10;
 let _picksRemaining = null;
+// Остаток помнится вместе с неделей (#73): он живёт в памяти, и после смены недели в открытом
+// приложении прежний ноль заставлял списывать до подбора и без цепочки уточнений. Чужая неделя -
+// остаток неизвестен, и первый поиск идёт обычным путём, где сервер скажет правду.
+let _picksRemWk = null;
+const _picksLeft = () => (_picksRemWk === _picksWeekKey() ? _picksRemaining : null);
 const _picksSpent = new Set();
 function _picksWeekKey() {
   const d = new Date(), back = (d.getUTCDay() + 6) % 7;            // неделя с понедельника, UTC
   const mon = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - back));
   return 'cm_picks_w:' + (currentUser?.id || 'anon') + ':' + mon.toISOString().slice(0, 10);
 }
+// Прошлые недели не копим - но только прошлые (#74). Ключ - «префикс:аккаунт:понедельник», а удалялось всё,
+// кроме ключа текущего аккаунта: на общем телефоне вход B стирал оплаченное и цепочки A этой же недели.
+function _dropOldWeeks(prefix, keep) {
+  const wk = keep.slice(keep.lastIndexOf(':') + 1);
+  for (const old of Object.keys(localStorage))
+    if (old.startsWith(prefix) && old !== keep && old.slice(old.lastIndexOf(':') + 1) < wk) localStorage.removeItem(old);
+}
 function _spendLocal(k = _picksWeekKey()) {
   let n = 0;
   try {
     n = Number(localStorage.getItem(k)) || 0;
-    for (const old of Object.keys(localStorage))                  // прошлые недели не копим
-      if (old.startsWith('cm_picks_w:') && old !== k) localStorage.removeItem(old);
+    _dropOldWeeks('cm_picks_w:', k);
   } catch (e) {}
   if (n >= _PICKS_WEEK) return { ok: false, remaining: 0 };
   try { localStorage.setItem(k, String(n + 1)); } catch (e) {}
@@ -10423,8 +10432,7 @@ const _picksMemKey = () => _picksWeekKey().replace('cm_picks_w:', 'cm_picks_m:')
 function _picksMem() {
   const k = _picksMemKey();
   try {
-    for (const old of Object.keys(localStorage))                  // прошлые недели не копим
-      if (old.startsWith('cm_picks_m:') && old !== k) localStorage.removeItem(old);
+    _dropOldWeeks('cm_picks_m:', k);
     const o = JSON.parse(localStorage.getItem(k) || 'null');
     if (o && Array.isArray(o.keys) && Array.isArray(o.chains)) return o;
   } catch (e) {}
@@ -10524,12 +10532,12 @@ async function _spendPickNow(key) {
   } catch (e) { out = _spendLocal(wk); }                           // сети нет - считаем сами
   if (out.remaining !== undefined) rem = out.remaining;
   if (acct !== _acctGen) return out;                               // нажатие прежнего аккаунта
-  if (rem !== undefined) _picksRemaining = rem;
+  if (rem !== undefined) { _picksRemaining = rem; _picksRemWk = wk; }
   if (out.ok && key) _picksMark(key);
   return out;
 }
-const _picksLeftHTML = () => _picksRemaining === null ? ''
-  : `<div class="srch-end">${escapeHtml(t('search_picks_left').replace('{n}', () => _picksRemaining))}</div>`;
+const _picksLeftHTML = () => _picksLeft() === null ? ''
+  : `<div class="srch-end">${escapeHtml(t('search_picks_left').replace('{n}', () => _picksLeft()))}</div>`;
 // Над счётчиком - почему эта подборка не списана, или что уточнять её можно бесплатно: без этой
 // строки человек боится нажать ещё раз и не видит, что правило сработало.
 function _picksFreeHTML(s) {
@@ -10590,9 +10598,13 @@ async function surpriseMeEngine() {
   el.innerHTML = loadingHTML(randQuote(), true, true);
   const slowTimer = startSlowLoadingIndicator();
   try {
-    const spent = await _spendPick(null);
-    if (gen !== _srchGen) return;
-    if (!spent.ok) { el.innerHTML = `<div style="margin-top:16px">${_picksOutHTML()}</div>`; return; }
+    // Сначала подбор, потом списание (#72), как у подборки по словам: сбой TMDB или сети и пустой итог
+    // нажатия не стоят. Известно, что нажатий ноль, - сервер скажет это сразу, подбор не нужен.
+    if (_picksLeft() === 0) {
+      const sp0 = await _spendPick(null);
+      if (gen !== _srchGen) return;
+      if (!sp0.ok) { el.innerHTML = `<div style="margin-top:16px">${_picksOutHTML()}</div>`; return; }
+    }
     let mode = getSurpriseMode();
     const recentlyShown = new Set(_shownSurprises.slice(-30));
     const watchedEntries = watchHistory.filter(h=>h.status==="watched" && _isMine(h));
@@ -10636,6 +10648,9 @@ async function surpriseMeEngine() {
       el.innerHTML = `<div class="srch-note" style="margin-top:16px">${escapeHtml(t('search_surprise_none'))}</div>`;
       return;
     }
+    const spent = await _spendPick(null);
+    if (gen !== _srchGen) return;
+    if (!spent.ok) { el.innerHTML = `<div style="margin-top:16px">${_picksOutHTML()}</div>`; return; }
     details.forEach(m=>{if(m.Title)_shownSurprises.push(m.Title);});
     sessionStorage.setItem("shownSurprises", JSON.stringify(_shownSurprises.slice(-30)));
     const modeLabel = mode==="random"?t('picks_random'):mode==="seasonal"?t('picks_tonight'):t('picks_for_you');
@@ -10714,7 +10729,9 @@ const _GENRE_WORDS = [
   { g:'35',    terms:'comedy комеди komodie komödie commedia commedie comedie comédia კომედ კომედიებ комедія комедії комедію' },
   { g:'27',    terms:'horror ужас ужастик хоррор страшилк schrecken orrore horreur terror საშინელ жахи жахів фільм_жахів' },
   { g:'53',    terms:'thriller триллер spannung thriller suspense трилер трилери თრილერ' },
-  { g:'9648',  terms:'mystery detective детектив загадк krimi giallo policier misterio დეტექტ детективи დეტექტივ' },
+  // krimi - только криминал (#88): так зовёт жанр 80 сам TMDB по-немецки, а в двух строках сразу слово давало
+  // два названных жанра и их пересечение - гангстерское кино без тега Mystery выпадало.
+  { g:'9648',  terms:'mystery detective детектив загадк giallo policier misterio დეტექტ детективи დეტექტივ' },
   { g:'878',   terms:'scifi science_fiction научн_фантаст фантаст sci scifi sciencefiction fantascienza fantascience ფანტასტ наукова_фантастика ciencia_ficcion ficcion_cientifica' },
   { g:'14',    terms:'fantasy фэнтези фентези fantasie fantasia fantaisie фентезі ფენტეზ' },
   { g:'16',    terms:'animation anime cartoon аниме анимаци мультфильм мультик мультиплика анімац animationsfilm zeichentrick animazione animacion ანიმაც аніме мультфільм ანიმე მულტფილმ' },
@@ -12437,8 +12454,11 @@ async function _tasteIndex() {
   // than admitting we do not know. The caller falls back to plain quality order.
   if (loved.length < 3) return _keep({ thin: true, tally: new Map(), crew: new Set(), crewIds: [], decades: {}, byPerson, tags: { pos: [], neg: [] } });
 
-  let tally = new Map();
-  try { tally = await _tallyFromSeeds(_pickSeeds(loved, 8, false), 2); } catch (e) { /* taste is optional */ }
+  let tally = new Map(), _refused = false;
+  // Вкус необязателен, но отказ TMDB - не пустой вкус (#87): результат без переклички не кладётся в кэш,
+  // и следующая подборка спросит снова. Иначе после одного сбоя все подборки до перезагрузки шли без
+  // переклички и людей - тот тихий провал, от которого предостерегает _tallyFromSeeds.
+  try { tally = await _tallyFromSeeds(_pickSeeds(loved, 8, false), 2); } catch (e) { _refused = true; }
 
   const crewCount = {};
   loved.forEach(e => ['director', 'composer', 'cinematographer'].forEach(f =>
@@ -12477,7 +12497,8 @@ async function _tasteIndex() {
   let tags = { pos: [], neg: [] };
   try { tags = await _tagProfile(watched.filter(e => _affinity(e))); } catch (e) { /* темы - добавка */ }
 
-  return _keep({ thin: false, tally, crew, crewIds, decades, byPerson, tags });
+  const _taste = { thin: false, tally, crew, crewIds, decades, byPerson, tags };
+  return _refused ? _taste : _keep(_taste);
 }
 
 
@@ -12639,7 +12660,13 @@ function _rankByTaste(cands, taste, fallbackWhy) {
   const head = scored.slice(0, 5);
   const missing = hits.filter(h => !head.some(x => x.id === h.id));
   if (!missing.length) return scored;
-  const front = [...head.slice(0, 5 - missing.length), ...missing].sort((a, b) => b._score - a._score);
+  // Место уступает качество, а не перекличка (#94): хвост пятёрки отрезался не глядя, и если сильнейшая
+  // перекличка стояла пятой, её место занимала вторая - в пятёрке снова одна вместо двух. Теперь из
+  // пятёрки уходят только незарезервированные, с конца.
+  const keep = head.slice();
+  for (let need = missing.length, i = keep.length - 1; need > 0 && i >= 0; i--)
+    if (!hits.includes(keep[i])) { keep.splice(i, 1); need--; }
+  const front = [...keep, ...missing].sort((a, b) => b._score - a._score);
   const seen = new Set(front.map(x => String(x.id)));
   return [...front, ...scored.filter(x => !seen.has(String(x.id)))];
 }
@@ -12992,7 +13019,9 @@ async function _constraintsFor(q) {
   // тридцать голосов отдавал наверх случайное с высокой средней. Разбор остаётся прежним (то же
   // движение, те же годы в плане), а фильмы даёт кураторский список, названный в строке движения.
   // Только когда больше спросить не о чем: "медленное кино про космос" ищет космос в этих годах.
-  if (c.movement && c.movement.shelf && !subjects.length && !subject) {
+  // Оценочное слово («недооценённое», «блокбастеры») полку не зовёт (#97), как у предметов: полка знает
+  // только знаменитое медленное кино, а «Понято» показывало слово прочитанным. Ответит план с порогами.
+  if (c.movement && c.movement.shelf && !subjects.length && !subject && !c.quality) {
     const shelf = await _curatedSubject(c.movement.shelf, await _tasteIndex(), c.genreIds,
                                         decade ? [decade, decade + 9] : null, c.notGenreIds);
     if (shelf && shelf.length >= 3) { c.curated = shelf.map(x => ({ ...x, why: x.why || null })); c.matched = true; return c; }
@@ -13757,11 +13786,15 @@ async function loadFriendsCache() {
   // следующего - гостю их никто потом не перезапишет (проверка кода 9 окт, #55).
   const gen = _acctGen;
   try {
-    const { data } = await sbClient.from("friendships")
+    const { data, error } = await sbClient.from("friendships")
       .select("*")
       .or(`user_id.eq.${currentUser.id},friend_id.eq.${currentUser.id}`)
       .order("created_at", { ascending: false });
     if (gen !== _acctGen) return;
+    // Сбой - не «друзей нет» (#15): supabase-js отдаёт его в error, а data:null обнулял оба кэша, и
+    // окно аккаунта писало «Друзей пока нет», а счётчик заявок пропадал. Как в loadListsCache: прежнее
+    // значение остаётся до удачной загрузки.
+    if (error) { console.warn("[friends]", error.message); return; }
     const all = data || [];
     _friendsCache = all.filter(f => f.status === "accepted");
     _friendRequestsCache = all.filter(f => f.status === "pending" && f.friend_id === currentUser.id);
@@ -13875,8 +13908,8 @@ async function searchFriendUsers(q) {
       const safe = escapeJsAttr(u.display_name);
       return `<div onclick="selectFriendToAdd('${u.id}','${safe}')"
         style="padding:8px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--border)"
-        onmouseover="this.style.background='rgba(255,255,255,0.05)'"
-        onmouseout="this.style.background='none'">${escapeHtml(u.display_name)}</div>`;
+        onpointerenter="if(event.pointerType==='mouse'){this.style.background='rgba(255,255,255,0.05)'}"
+        onpointerleave="if(event.pointerType==='mouse'){this.style.background='none'}">${escapeHtml(u.display_name)}</div>`;
     }).join("");
   } catch(e) { el.innerHTML = `<div style="padding:8px 12px;color:#f87171;font-size:12px">${icon('triangle-alert',13)} ${e.message}</div>`; }
 }
@@ -13914,13 +13947,19 @@ async function sendFriendRequest() {
   } catch(e) { showToast(t('err_prefix') + _safeErr(e), true); }
 }
 
+// Ответ на одну заявку - один раз (#19): два быстрых «Принять» на медленной сети оба находили заявку и оба
+// клали друга в список - «2 друга» вместо одного и два тоста. Второе нажатие, пока идёт первое, молчит,
+// а друг добавляется, только если заявка ещё в кэше и его там нет.
+const _respondingFriend = new Set();
 async function respondFriendRequest(fid, status) {
+  if (_respondingFriend.has(fid)) return;
+  _respondingFriend.add(fid);
   try {
     const { error } = await sbClient.from("friendships").update({ status }).eq("id", fid);
     if (error) throw new Error(error.message);
     if (status === "accepted") {
       const f = _friendRequestsCache.find(r => r.id === fid);
-      if (f) { _friendsCache.unshift({ ...f, status: "accepted" }); }
+      if (f && !_friendsCache.some(x => x.id === fid)) { _friendsCache.unshift({ ...f, status: "accepted" }); }
       showToast(t('toast_friend_added'));
     } else {
       showToast(t('toast_request_declined'));
@@ -13929,6 +13968,7 @@ async function respondFriendRequest(fid, status) {
     _updateFriendsBadge();
     renderFriendsSection();
   } catch(e) { showToast(t('err_prefix') + _safeErr(e), true); }
+  finally { _respondingFriend.delete(fid); }
 }
 
 // Blocking. Removing a friend was never blocking: it deletes one row from `friendships`
@@ -14070,14 +14110,21 @@ async function loadListsCache() {
 
     if (allLists.length) {
       const ids = allLists.map(l => l.id);
-      const { data: members } = await sbClient.from('list_members')
+      const { data: members, error: membersErr } = await sbClient.from('list_members')
         .select('list_id,user_id,role')
         .in('list_id', ids);
+      // Сбой чтения участников - не «участников нет» (#11): memberCount = 0 уходил в кэш и офлайн-копию, и
+      // проверки «уже участник» и предела участников в inviteToList проходили. Участники и имена остаются
+      // прежними до удачной загрузки.
+      const prevById = Object.fromEntries((_listsCache || []).map(l => [l.id, l]));
+      const prevName = {};
+      (_listsCache || []).forEach(l => (l.members || []).forEach(m => { if (m.name) prevName[m.user_id] = m.name; }));
       // Fetch member display names separately (no FK embed → avoids PostgREST 400)
       const memberIds = [...new Set((members || []).map(m => m.user_id).filter(Boolean))];
       const nameMap = {};
       if (memberIds.length) {
-        const { data: profs } = await sbClient.from('profiles').select('id,display_name,avatar_emoji,avatar_color').in('id', memberIds);
+        const { data: profs, error: profsErr } = await sbClient.from('profiles').select('id,display_name,avatar_emoji,avatar_color').in('id', memberIds);
+        if (profsErr) Object.assign(nameMap, prevName);
         (profs || []).forEach(p => { nameMap[p.id] = p.display_name; _profileCache[p.id] = { name: p.display_name || '', emoji: p.avatar_emoji || '', color: p.avatar_color || '#F5C518' }; });
       }
       const memberMap = {}; // list_id → [{user_id, role, name}]
@@ -14090,6 +14137,7 @@ async function loadListsCache() {
         });
       });
       allLists.forEach(l => {
+        if (membersErr) { const p = prevById[l.id]; l.members = (p && p.members) || []; l.memberCount = (p && p.memberCount) || l.members.length; return; }
         l.members = memberMap[l.id] || [];
         // memberCount = total members minus the owner (who is always included)
         l.memberCount = l.members.length; // includes owner
@@ -14552,7 +14600,7 @@ function renderListManageStrip() {
   if (_listManageMode === 'confirm-delete') {
     el.innerHTML = `
       <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(248,113,113,0.06);border-radius:10px;border:1px solid rgba(248,113,113,0.15)">
-        <span style="flex:1;font-size:12px;color:#f87171">${isOwner ? t('list_delete') : t('list_leave')} <strong>${escapeHtml(list.name)}</strong>?</span>
+        <span style="flex:1;font-size:12px;color:#f87171">${escapeHtml(t(isOwner ? 'list_delete_named' : 'list_leave_named')).replace('{name}', () => '<strong>' + escapeHtml(list.name) + '</strong>')}</span>
         <button onclick="confirmListDelete('${escapeJsAttr(list.id)}')" style="background:#f87171;border:none;color:#111;border-radius:6px;padding:5px 12px;font-size:11px;font-family:var(--font-display);letter-spacing:1px;cursor:pointer">${isOwner ? t('list_delete') : t('list_leave')}</button>
         <button onclick="_listManageMode=null;renderListManageStrip()" style="background:none;border:1px solid rgba(255,255,255,0.15);color:#aaa;border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer">${t('cancel')}</button>
       </div>`;
@@ -14662,7 +14710,7 @@ function renderListsSection() {
     const sub = (list.memberCount ? `${list.memberCount} ${_membersWord(list.memberCount)} · ` : '') + (isOwner ? t('role_owner') : t('role_member'));
     if (_listDeleteConfirmId === list.id) {
       html += `<div class="list-row" style="background:rgba(248,113,113,0.06);border-radius:8px;padding:8px 10px;gap:8px">
-        <div style="flex:1;font-size:12px;color:#f87171">${isOwner ? t('list_delete') : t('list_leave')} <strong>${escapeHtml(list.name)}</strong>?</div>
+        <div style="flex:1;font-size:12px;color:#f87171">${escapeHtml(t(isOwner ? 'list_delete_named' : 'list_leave_named')).replace('{name}', () => '<strong>' + escapeHtml(list.name) + '</strong>')}</div>
         <button onclick="confirmListDelete('${list.id}')" style="background:#f87171;border:none;color:#111;border-radius:6px;padding:5px 12px;font-size:11px;font-family:var(--font-display);letter-spacing:1px;cursor:pointer">${isOwner ? t('list_delete') : t('list_leave')}</button>
         <button onclick="_listDeleteConfirmId=null;renderListsSection()" style="background:none;border:1px solid rgba(255,255,255,0.15);color:#aaa;border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer">${t('cancel')}</button>
       </div>`;
@@ -14995,14 +15043,20 @@ function _checkListLink() {
 async function checkPendingSharedList() {
   const code = localStorage.getItem('pendingSharedList');
   if (!code || !currentUser || !sbClient) return;
-  localStorage.removeItem('pendingSharedList');
   try {
     // Through an RPC: share_lists is readable only by its owner, and the recipient is not
     // the owner. Holding the code is the authorisation.
     const { data, error } = await sbClient.rpc('preview_shared_list', { p_code: code });
+    // Обрыв сети - не «ссылки больше нет» (#43): код остаётся до следующего входа.
+    if (error) { showToast(t('search_offline'), true); return; }
+    localStorage.removeItem('pendingSharedList');
     const row = Array.isArray(data) ? data[0] : data;
-    if (error || !row) { showToast(t('shared_list_gone'), true); return; }
-    const items = Array.isArray(row.items) ? row.items : [];
+    if (!row) { showToast(t('shared_list_gone'), true); return; }
+    // Чужой снимок списка - недоверенные данные (#40): строку share_lists может вставить любой аккаунт.
+    // Постер - только с image.tmdb.org (иначе лист и библиотека грузили картинку с чужого сервера и отдавали
+    // ему адрес и время), и не больше 100 фильмов, как режет и сам отправитель (shareListOutward).
+    const items = (Array.isArray(row.items) ? row.items : []).filter(it => it && typeof it === 'object').slice(0, 100)
+      .map(it => ({ ...it, poster: /^https:\/\/image\.tmdb\.org\//.test(String(it.poster || '')) ? it.poster : '' }));
     if (!items.length) { showToast(t('shared_list_gone'), true); return; }
     _showSharedListSheet(row.list_name || t('shared_list_default'), row.sender || '', items);
   } catch (e) { showToast(t('shared_list_gone'), true); }
@@ -15325,14 +15379,19 @@ async function checkPendingJoinToken() {
   const metaToken = currentUser.user_metadata?.join_token || null;
   const token = localStorage.getItem('pendingJoinToken') || metaToken;
   if (!token) return;
-  localStorage.removeItem('pendingJoinToken');
-  // Одноразовая метка регистрации, как invited_by: снять, чтобы окно не всплывало при каждом входе.
-  if (metaToken) {
-    try {
-      await sbClient.auth.updateUser({ data: { join_token: null } });
-      if (currentUser.user_metadata) currentUser.user_metadata.join_token = null;
-    } catch (e) {}
-  }
+  // Ссылка снимается только после ясного ответа (#43). Раньше она стиралась до запроса, и обрыв сети
+  // показывался как «ссылка недействительна»: действующая ссылка пропадала, искать её приходилось заново.
+  // Теперь сбой - «нет связи», а ссылка ждёт следующего входа.
+  const _forget = async () => {
+    localStorage.removeItem('pendingJoinToken');
+    // Одноразовая метка регистрации, как invited_by: снять, чтобы окно не всплывало при каждом входе.
+    if (metaToken) {
+      try {
+        await sbClient.auth.updateUser({ data: { join_token: null } });
+        if (currentUser.user_metadata) currentUser.user_metadata.join_token = null;
+      } catch (e) {}
+    }
+  };
   try {
     // Through an RPC, not a select. invite_tokens was world-readable: with the anon key
     // and no session at all it returned every live token plus created_by, a real auth
@@ -15346,7 +15405,9 @@ async function checkPendingJoinToken() {
     // authorisation - it is the secret.
     const { data: rows, error } = await sbClient.rpc('preview_invite_token', { p_token: token });
     const data = Array.isArray(rows) ? rows[0] : rows;
-    if (error || !data) { showToast(t('join_invalid_token'), true); return; }
+    if (error) { showToast(t('search_offline'), true); return; }   // ссылка остаётся до следующего входа
+    await _forget();
+    if (!data) { showToast(t('join_invalid_token'), true); return; }
     if (data.expired)   { showToast(t('join_expired_token'), true); return; }
     if (data.exhausted) { showToast(t('join_token_exhausted'), true); return; }
     const { data: already } = await sbClient.from('list_members')
@@ -15366,7 +15427,7 @@ function _showJoinConfirm(token, listId, listName) {
   const safeName = escapeJsAttr(listName);
   ov.innerHTML = `<div style="background:var(--surface2);border-radius:18px;padding:26px 22px;max-width:320px;width:100%;text-align:center">
     <div style="margin-bottom:12px;color:var(--muted)">${icon('list-checks', 32)}</div>
-    <div style="font-family:var(--font-display);font-size:22px;margin-bottom:6px">${t('join_list_q')} "${escapeHtml(listName)}"?</div>
+    <div style="font-family:var(--font-display);font-size:22px;margin-bottom:6px">${escapeHtml(t('join_list_named')).replace('{name}', () => escapeHtml(listName))}</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:22px">${t('join_invited_sub')}</div>
     <div style="display:flex;gap:10px">
       <button onclick="_confirmJoin('${encodeURIComponent(token)}','${listId}','${safeName}')"
@@ -15779,7 +15840,7 @@ async function confirmShare() {
     showToast(recipients.length === 1
       ? `${t('share_sent_to')} ${recipients[0].name}`
       : `${t('share_sent_to')} ${recipients.length}`);
-  } catch(e) { showToast(t('share_failed') + ": " + e.message); }
+  } catch(e) { showToast(t('share_failed') + ": " + _safeErr(e), true); }   // перевод и красный тост (#46)
   btn.textContent = t('send_btn'); btn.disabled = false;
 }
 
@@ -15833,8 +15894,10 @@ const _invById = id => _inboxCache.received.find(i => i.id === id) || _inboxCach
 let _blockedIds = new Set();
 async function _loadBlockedIds() {
   if (!currentUser || isGuestUser()) { _blockedIds = new Set(); return; }
+  const gen = _acctGen;
   try {
-    const { data } = await sbClient.from('blocked_users').select('blocked_id').eq('blocker_id', currentUser.id);
+    const { data, error } = await sbClient.from('blocked_users').select('blocked_id').eq('blocker_id', currentUser.id);
+    if (gen !== _acctGen || error) return;   // чужой поздний ответ и сбой не трогают список (#6)
     _blockedIds = new Set((data || []).map(b => b.blocked_id));
   } catch (e) { /* без списка блокировок Входящие всё равно показываем */ }
 }
@@ -15844,6 +15907,9 @@ const _notBlocked = inv => !_blockedIds.has(_partnerOf(inv));
 const _INV_SEL = "id,tmdb_id,title,year,poster,media_type,message,status,read_at,messages,last_msg_at,created_at,from_user_id,to_user_id,from_name,to_name,type,list_id";
 async function loadInboxCache() {
   if (!currentUser) return;
+  // Ответ на запрос, ушедший до выхода, - Входящие прежнего человека (#6): он ложился в кэш после
+  // сброса и показывал следующему чужой бейдж и чужие переписки. Как в loadFriendsCache - по _acctGen.
+  const gen = _acctGen;
   try {
     await _loadBlockedIds();
     // Отправленные - без предела, как и полученные. Проверка кода 9 окт, #65: здесь стояло
@@ -15855,9 +15921,11 @@ async function loadInboxCache() {
     ]);
     // Сбой сети - не пустые Входящие: кэш остаётся прежним. Перечитывание теперь идёт при каждом
     // возврате в приложение (#61), а сеть в первую секунду после возврата бывает не готова.
+    if (gen !== _acctGen) return;
     if (recRes.error || sentRes.error) throw new Error((recRes.error || sentRes.error).message);
     _inboxCache.received = (recRes.data || []).filter(_notBlocked).map(_normInv);
     _inboxCache.sent = (sentRes.data || []).filter(_notBlocked).map(_normInv);
+    await _syncInboxReadsDown();
     _inboxCacheLoaded = true;
     _updateInboxBadge();
     if (document.getElementById("tab-inbox")?.style.display !== "none") renderInboxFromCache();
@@ -15892,7 +15960,6 @@ function _updateInboxBadge() {
   const total = pendingNew + newMsgs + friendReqs;
   const badge = document.getElementById("inbox-badge");
   if (badge) { badge.textContent = total; badge.style.display = total > 0 ? "inline" : "none"; }
-  _lastKnownPendingCount = _inboxCache.received.filter(i => i.status === "pending").length;
 }
 
 async function markInvitesSeen() {
@@ -16133,12 +16200,51 @@ function _isMsgUnread(inv, msg) {
 }
 
 function _markInvRead(invId) {
-  // Не раньше последнего сообщения в переписке: его время с 13 окт ставит сервер (db.sql), а часы
-  // телефона могут отставать - тогда только что прочитанное снова считалось бы новым (#69).
-  let at = Date.now();
-  for (const m of (_invById(invId)?.messages || [])) { const x = Date.parse(m.at); if (x > at) at = x; }
-  _invReadAt[invId] = new Date(at).toISOString();
+  // Метка «прочитано» - по времени сервера, а не часов телефона: время сообщений ставит сервер (с 13 окт).
+  // Отстающие часы делали только что прочитанное новым (#69), спешащие гасили ответ, пришедший в пределах
+  // их опережения (#57). Поэтому метка - время последнего сообщения, а без сообщений - время самого
+  // приглашения; часы телефона - только если нет ни того, ни другого.
+  const inv = _invById(invId);
+  let at = 0;
+  for (const m of (inv?.messages || [])) { const x = Date.parse(m.at); if (x > at) at = x; }
+  if (!at) at = Date.parse(inv?.created_at || '') || Date.now();
+  const iso = new Date(at).toISOString();
+  if (_invReadAt[invId] && _invReadAt[invId] >= iso) return;
+  _invReadAt[invId] = iso;
   try { localStorage.setItem("invReadAt", JSON.stringify(_invReadAt)); } catch(e) {}
+  _syncInboxReadsUp();
+}
+// ПРОЧИТАННОЕ - ТАКЖЕ НА СЕРВЕРЕ (#52). Метки жили только в localStorage, и на новом устройстве (сборка из
+// стора, сайт на ноутбуке) каждая переписка с ответом считалась новой, а прочитанное на телефоне оставалось
+// новым на ноутбуке. Своя таблица inbox_reads (docs/db-2026-11-26/1-inbox-reads.sql), а не колонка профиля:
+// профиль видят друзья. Пока таблицы нет, всё работает по-старому, только на этом устройстве.
+let _inboxReadsSynced = false, _inboxReadsOff = false, _inboxReadsTimer = 0;
+const _inboxReadsMissing = e => /inbox_reads|PGRST205|42P01|schema cache/i.test(String((e && (e.message || e.code)) || ''));
+async function _syncInboxReadsDown() {
+  if (_inboxReadsSynced || _inboxReadsOff || !currentUser || !sbClient) return;
+  try {
+    const { data, error } = await sbClient.from('inbox_reads').select('data').eq('user_id', currentUser.id).maybeSingle();
+    if (error) { if (_inboxReadsMissing(error)) _inboxReadsOff = true; return; }
+    _inboxReadsSynced = true;
+    let changed = false;
+    for (const [id, at] of Object.entries((data && data.data) || {}))
+      if (typeof at === 'string' && (!_invReadAt[id] || at > _invReadAt[id])) { _invReadAt[id] = at; changed = true; }
+    if (changed) try { localStorage.setItem("invReadAt", JSON.stringify(_invReadAt)); } catch (e) {}
+  } catch (e) {}
+}
+function _syncInboxReadsUp() {
+  if (_inboxReadsOff || !currentUser || !sbClient) return;
+  clearTimeout(_inboxReadsTimer);
+  const uid = currentUser.id;
+  _inboxReadsTimer = setTimeout(async () => {
+    if (!currentUser || currentUser.id !== uid) return;
+    // Не больше 500 последних меток: старые переписки давно прочитаны и места не стоят.
+    const data = Object.fromEntries(Object.entries(_invReadAt).sort((a, b) => (a[1] < b[1] ? 1 : -1)).slice(0, 500));
+    try {
+      const { error } = await sbClient.from('inbox_reads').upsert({ user_id: uid, data, updated_at: new Date().toISOString() });
+      if (error && _inboxReadsMissing(error)) _inboxReadsOff = true;
+    } catch (e) {}
+  }, 1500);
 }
 
 function _renderListInvCard(inv) {
@@ -16462,8 +16568,14 @@ async function deleteInvite(id) {
 }
 
 async function respondInvite(id, status, inv) {
+  // Пока идёт «Добавить», «Отклонить» на той же карточке молчит (#44): итог зависел от того, чей update
+  // придёт последним, и фильм мог оказаться в списке при приглашении «отклонено».
+  if (_acceptingInvites.has(id)) return;
   try {
-    const accepting = status === "accepted" && inv;
+    // «Принять» здесь - только приглашение в список. Рекомендация фильма принимается через
+    // _doAcceptFilmInvite, где есть проверка дубля и защита от второго нажатия (#52, #79); ветка записи
+    // фильма отсюда убрана как недостижимая (#67), чтобы её не включили обратно без этих защит.
+    const accepting = status === "accepted" && inv && inv.type === 'list_invite';
     // СНАЧАЛА ТО, РАДИ ЧЕГО «ПРИНЯТЬ», ПОТОМ СТАТУС. Проверка кода 9 окт, #63: accepted ставился
     // первым, и если вступление упиралось в предел списка (list_full) или фильм не записывался,
     // приглашение уже числилось принятым и не откатывалось: кнопки пропадали, отправитель получал
@@ -16472,16 +16584,12 @@ async function respondInvite(id, status, inv) {
     // не по отклонённому), а вступаем мы, пока приглашение ещё ожидает, так что порядок можно
     // поменять.
     if (accepting) {
-      if (inv.type === 'list_invite') {
-        const { error: me } = await sbClient.from('list_members').insert({ list_id: inv.list_id, user_id: currentUser.id, role: 'member' });
-        // The cap lives in a database trigger, so the guest can meet it here even though the
-        // owner was warned. Raw Postgres text would be meaningless to them, so name it.
-        // Уже участник (вступил по ссылке или прошлое «принять» оборвалось на статусе) - не ошибка.
-        if (me && !/duplicate key|23505/.test(`${me.code || ''} ${me.message || ''}`)) throw new Error(/list_full/.test(me.message)
-          ? t('toast_list_full').replace('{n}', () => FREE_MEMBER_LIMIT) : me.message);
-      } else {
-        await saveEntryToDB({tmdbID:inv.tmdb_id,title:inv.title,year:inv.year,poster:inv.poster,stars:0,comment:"",status:"plan",mediaType:inv.media_type||"movie"});
-      }
+      const { error: me } = await sbClient.from('list_members').insert({ list_id: inv.list_id, user_id: currentUser.id, role: 'member' });
+      // The cap lives in a database trigger, so the guest can meet it here even though the
+      // owner was warned. Raw Postgres text would be meaningless to them, so name it.
+      // Уже участник (вступил по ссылке или прошлое «принять» оборвалось на статусе) - не ошибка.
+      if (me && !/duplicate key|23505/.test(`${me.code || ''} ${me.message || ''}`)) throw new Error(/list_full/.test(me.message)
+        ? t('toast_list_full').replace('{n}', () => FREE_MEMBER_LIMIT) : me.message);
     }
     const {error} = await sbClient.from("invites").update({status}).eq("id", id);
     if (error) throw new Error(error.message);
@@ -16489,23 +16597,17 @@ async function respondInvite(id, status, inv) {
     if (idx >= 0) _inboxCache.received[idx].status = status;
     _updateInboxBadge();
     if (accepting) {
-      if (inv.type === 'list_invite') {
-        await loadListsCache();
-        watchHistory = await loadHistoryFromDB();
-        renderHistory();
-        showToast(t('toast_joined_list').replace('{name}', () => inv.title));
-      } else {
-        const newHistory = await loadHistoryFromDB();
-        if (newHistory.length > 0 || watchHistory.length === 0) watchHistory = newHistory;
-        showToast(t('toast_film_added_yours').replace('{title}', () => inv.title));
-      }
+      await loadListsCache();
+      watchHistory = await loadHistoryFromDB();
+      renderHistory();
+      showToast(t('toast_joined_list').replace('{name}', () => inv.title));
     } else { showToast(t(inv?.type === 'list_invite' ? 'toast_invite_declined' : 'toast_rec_declined')); }
   } catch(e) { showToast(t('err_prefix') + _safeErr(e), true); }
   renderInboxFromCache();
 }
 
 // ── Notifications ─────────────────────────────────────────────────────────────
-let _lastKnownPendingCount = 0, _realtimeChannel = null, _sentRealtimeChannel = null, _feedbackChannel = null, _friendsChannel = null, _audioCtx = null, _feedbackPollTimer = null;
+let _realtimeChannel = null, _sentRealtimeChannel = null, _feedbackChannel = null, _friendsChannel = null, _audioCtx = null, _feedbackPollTimer = null;
 let _inboxCache = { received: [], sent: [] };
 let _inboxCacheLoaded = false;
 let _chatViewPartnerId = null;
@@ -16522,20 +16624,6 @@ async function sbQuery(queryFn, ms = 8000) {
   } finally {
     clearTimeout(timer);
   }
-}
-// Backwards-compat wrapper for places where we already have a built query.
-function withTimeout(queryOrPromise, ms = 8000) {
-  return new Promise((resolve, reject) => {
-    let done = false;
-    const timer = setTimeout(() => {
-      if (!done) { done = true; reject(new Error("timeout")); }
-    }, ms);
-    Promise.resolve(queryOrPromise).then(r => {
-      if (!done) { done = true; clearTimeout(timer); resolve(r); }
-    }).catch(e => {
-      if (!done) { done = true; clearTimeout(timer); reject(e); }
-    });
-  });
 }
 function getAudioCtx() {
   if (!_audioCtx) _audioCtx = new (window.AudioContext||window.webkitAudioContext)();
@@ -16559,8 +16647,17 @@ function playNotificationSound() {
   } catch(e){}
 }
 function triggerVibration(){try{if(navigator.vibrate)navigator.vibrate([80,60,120]);}catch(e){}}
-function notifyNewInvite(count){playNotificationSound();triggerVibration();showToast(t('toast_new_recs').replace('{n}', () => count));}
-function checkPendingInvites(notify=false) {
+// Одно новое - одной фразой, и приглашение в список не называется рекомендацией фильма (#56): было «У тебя
+// 1 новых рекомендаций» и для фильма, и для списка.
+function notifyNewInvite(inv){
+  playNotificationSound(); triggerVibration();
+  const who = (inv && inv.from_name) || t('someone');
+  const key = inv && inv.type === 'list_invite' ? 'toast_new_list_invite' : 'toast_new_rec_one';
+  showToast(t(key).replace('{name}', () => who).replace('{title}', () => (inv && inv.title) || ''));
+}
+// Опрос только рисует бейдж (#59): о новых рекомендациях объявляет realtime, а ветка с разницей счётчика
+// не вызывалась ни разу - checkPendingInvites зовут только без notify.
+function checkPendingInvites() {
   if (_inboxCacheLoaded) { _updateInboxBadge(); return; }
   // Fallback before cache loads. Must use the SAME definition of "new" as
   // _updateInboxBadge (pending AND unread) — counting every pending invite here
@@ -16571,8 +16668,6 @@ function checkPendingInvites(notify=false) {
       const count=(data||[]).filter(r=>!(_invReadAt[r.id]||r.read_at)).length;
       const badge=document.getElementById("inbox-badge");
       if(badge){badge.textContent=count;badge.style.display=count>0?"inline":"none";}
-      if(notify&&count>_lastKnownPendingCount) notifyNewInvite(count-_lastKnownPendingCount);
-      _lastKnownPendingCount=count;
     }).catch(()=>{});
 }
 
@@ -16593,6 +16688,10 @@ function _signalNewMsg(old, upd, partnerName) {
   showToast(t('toast_replied_to').replace('{name}', () => partnerName || t('someone')).replace('{title}', () => upd.title || ''));
 }
 
+function _repaintFriends() {
+  try { renderFriendsSection(); } catch (e) {}
+  if (document.getElementById("tab-inbox")?.style.display !== "none") renderInboxFromCache();
+}
 function startInboxPolling() {
   stopInboxPolling();
   const uid = currentUser.id;
@@ -16605,7 +16704,7 @@ function startInboxPolling() {
       if (_inboxCache.received.some(i => i.id === payload.new.id)) return;
       _inboxCache.received.unshift(_normInv(payload.new));
       _updateInboxBadge();
-      notifyNewInvite(1);
+      notifyNewInvite(payload.new);
       if(document.getElementById("tab-inbox")?.style.display!=="none") renderInboxFromCache();
     })
     .on("postgres_changes",{event:"UPDATE",schema:"public",table:"invites",filter:`to_user_id=eq.${uid}`},(payload)=>{
@@ -16663,8 +16762,12 @@ function startInboxPolling() {
   // Friendships: incoming requests (INSERT where I'm the friend_id)
   _friendsChannel = sbClient.channel("friends-"+uid)
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"friendships",filter:`friend_id=eq.${uid}`},(payload)=>{
+      // Без дубля и сразу в блоке друзей (#55): заявка появлялась только в бейдже, а блок друзей во
+      // Входящих оставался прежним, пока не уйти с вкладки; уже загруженная строка ложилась второй раз.
+      if (_friendRequestsCache.some(r => r.id === payload.new.id)) return;
       _friendRequestsCache.unshift(payload.new);
       _updateFriendsBadge();
+      _repaintFriends();
       playNotificationSound();
       showToast(t('toast_sent_friend_req').replace('{name}', () => payload.new.user_name || t('someone')));
     })
@@ -16673,6 +16776,7 @@ function startInboxPolling() {
         const f=payload.new;
         if(!_friendsCache.find(x=>x.id===f.id)) _friendsCache.unshift(f);
         _updateFriendsBadge();
+        _repaintFriends();
         showToast(t('toast_accepted_friend').replace('{name}', () => f.friend_name || t('someone')));
       }
     })
@@ -16778,6 +16882,9 @@ function showToast(msg, isError=false, ms=2500) {
 // ── Account ───────────────────────────────────────────────────────────────────
 async function openAccount() {
   if(!currentUser)return;
+  // Вид счётчика времени сбрасывается при открытии окна, а не при каждом пересчёте (#58): фоновая
+  // загрузка библиотеки возвращала «удары сердца» к «2д 14ч» сама, через секунду после нажатия.
+  _timeStatState = 0;
 
   // Show modal immediately with whatever we have
   document.getElementById("account-overlay").style.display="flex";
@@ -16925,7 +17032,6 @@ function _updateAccountStats() {
   const plan    = watchHistory.filter(h => h.status === "plan" && _isMine(h));
   document.getElementById("acc-stat-watched").textContent = watched.length;
   document.getElementById("acc-stat-plan").textContent    = plan.length;
-  _timeStatState = 0; // reset to breakdown view each time account opens
   renderTimeStat();
   // renderProfileStats is no longer called from here - the cinema profile renders above
   // the Watched list, in renderHistory().
@@ -17101,7 +17207,7 @@ function renderProfileStats(watched) {
     const rows = items.map(([name, count]) => {
       const pct = Math.round((count/maxC)*100);
       const safe = escapeJsAttr(name);
-      return `<div class="stats-bar-row" onclick="openPerson('${safe}')">
+      return `<div class="stats-bar-row" role="button" tabindex="0" onclick="openPerson('${safe}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}">
         <div class="stats-bar-name">${escapeHtml(name)}</div>
         <div class="stats-bar-track"><div class="stats-bar-fill" style="width:${pct}%"></div></div>
         <div class="stats-bar-count">${count} ${_filmsWord(count)}</div>
@@ -17473,8 +17579,10 @@ async function _enrichFromTMDB(rows, onProgress, run) {
       const alt  = type === "tv" ? "movie" : "tv";
       try {
         let detail = await tmdbFetch(`/${type}/${r.imdb_id}?language=${_tmdbLang()}`);
-        // Try alternate type if primary returned not-found
-        if (detail && detail.error === "http_404") {
+        // Другой тип - только для строки без типа в файле (#32): номера фильмов и сериалов у TMDB
+        // независимы, и при известном типе 404 значит «удалён», а не «это сериал» - иначе оценка и заметка
+        // уходили к чужому сериалу с тем же номером.
+        if (detail && detail.error === "http_404" && !r.type_known) {
           detail = await tmdbFetch(`/${alt}/${r.imdb_id}?language=${_tmdbLang()}`);
           if (detail && !detail.error) r.media_type = alt;
         }
@@ -17535,6 +17643,7 @@ function _parseCSV(text) {
       title:           obj.title           || "",
       year:            obj.year            || "",
       media_type:      obj.type            || "movie",
+      type_known:      !!obj.type,
       status:          obj.status          || "watched",
       stars:           parseFloat(obj.rating) || 0,
       comment:         obj.comment         || "",
@@ -17549,44 +17658,24 @@ function _parseCSV(text) {
   }).filter(r => r.imdb_id && r.title);
 }
 
+// Статус сериала TMDB - перечисление по-английски при любом языке запроса (#64): «Returning Series» и «Ended»
+// стояли в русской и грузинской карточке. Незнакомое значение показывается как есть.
+function _tvStateLabel(st) {
+  const k = { 'Returning Series': 'tvst_returning', 'Ended': 'tvst_ended', 'Canceled': 'tvst_canceled',
+              'In Production': 'tvst_production', 'Planned': 'tvst_planned', 'Pilot': 'tvst_pilot' }[st];
+  return k ? t(k) : String(st || '');
+}
 function _todayStr() { return new Date().toISOString().slice(0,10); }
+// ИТОГ ИМПОРТА ОСТАЁТСЯ (#33). Тост на несколько секунд нёс и число несохранённых строк, и имена ненайденных
+// фильмов, а прочитать их было не успеть и вернуть нечем. Теперь тот же текст стоит в блоке «Резервная
+// копия» окна аккаунта, пока не начнётся следующий импорт.
+function _importSummary(text, isErr) {
+  showToast(text, isErr);
+  const el = document.getElementById('backup-summary');
+  if (el) { el.textContent = text; el.style.display = 'block'; el.style.color = isErr ? '#fca5a5' : 'var(--muted)'; }
+}
 
 // ── Local file provider ────────────────────────────────────────────────────────
-const BackupLocal = {
-  export(rows) {
-    // Include poster URL so it works as a fallback if TMDB is unavailable on import
-    const cols = ["tmdb_id","title","year","type","status","rating","comment","director","cinematographer","composer","actors","runtime","poster","added_at"];
-    const lines = [cols.join(",")];
-    for (const r of rows) {
-      lines.push([
-        _csvEscape(r.imdb_id),               _csvEscape(r.title),
-        _csvEscape(r.year),                  _csvEscape(r.media_type||"movie"),
-        _csvEscape(r.status||"watched"),     _csvEscape(r.stars||0),
-        _csvEscape(r.comment||""),           _csvEscape(r.director||""),
-        _csvEscape(r.cinematographer||""),   _csvEscape(r.composer||""),
-        _csvEscape(r.actors||""),            _csvEscape(r.runtime||""),
-        _csvEscape(r.poster||""),            _csvEscape(r.created_at||"")
-      ].join(","));
-    }
-    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = `cinemail-backup-${_todayStr()}.csv`;
-    document.body.appendChild(a); a.click();
-    document.body.removeChild(a); URL.revokeObjectURL(url);
-  },
-
-  import() {
-    return new Promise((resolve, reject) => {
-      _pickBackupFile(".xlsx,.csv").then(file => {
-        const reader = new FileReader();
-        reader.onload = ev => { try { resolve(_parseCSV(ev.target.result)); } catch(err) { reject(err); } };
-        reader.onerror = () => reject(new Error("Could not read the file"));
-        reader.readAsText(file, "utf-8");
-      }, reject);
-    });
-  }
-};
 
 // Pick a file, and survive the user changing their mind.
 //
@@ -17638,22 +17727,11 @@ function _pickBackupFile(accept) {
 }
 
 // ── Public backup actions ──────────────────────────────────────────────────────
-async function backupExportCSV() {
-  const btn = event?.currentTarget;
-  if (btn) { btn.textContent = "Exporting…"; btn.disabled = true; }
-  try {
-    const rows = await getBackupData();
-    if (!rows.length) { showToast(t('toast_nothing_export')); return; }
-    BackupLocal.export(rows);
-    showToast(t('toast_exported_n').replace('{n}', () => rows.length));
-  } catch(e) { showToast(t('err_export_failed') + _safeErr(e), true); }
-  finally { if (btn) { btn.textContent = "↓ Export CSV"; btn.disabled = false; } }
-}
 
 // Full structured JSON export — includes lists + members for round-tripping
 async function backupExportJSON() {
   const btn = event?.currentTarget;
-  if (btn) { btn.textContent = "Exporting…"; btn.disabled = true; }
+  if (btn) { btn.textContent = t('backup_saving'); btn.disabled = true; }   // не английский литерал (#31)
   try {
     const watchlist = await getBackupData();
     if (!watchlist.length) { showToast(t('toast_nothing_export')); return; }
@@ -17679,7 +17757,7 @@ async function backupExportJSON() {
     const _what = `${watchlist.length} ${_filmsWord(watchlist.length)} + ${lists?.length || 0} ${_listsWord(lists?.length || 0)}`;
     showToast(shared ? `✓ ${_what} - ${t('exp_choose_where')}` : `✓ ${t('exp_done').replace('{what}', () => _what)}`);
   } catch(e) { showToast(t('err_json_export_failed') + _safeErr(e), true); }
-  finally { if (btn) { btn.textContent = "↓ Export JSON"; btn.disabled = false; } }
+  finally { if (btn) { btn.textContent = t('backup_json_nerd'); btn.disabled = false; } }
 }
 
 async function backfillCrewData() {
@@ -17744,44 +17822,6 @@ async function backfillCrewData() {
   showToast(t('toast_crew_updated_n').replace('{n}', () => updated) + (limited ? ' · ' + t('imp_limit_day') : ''), limited);
 }
 
-async function backupImportCSV() {
-  if (ImportProgress.busy()) { showToast(t('imp_running')); return; }   // один живой импорт за раз (#37)
-  const importBtn = document.querySelector('.btn-backup[onclick="backupImportCSV()"]');
-  let run = null;
-  try {
-    const rows = await BackupLocal.import();
-    run = ImportProgress.begin();                          // замок - когда файл выбран (#37)
-    if (!run) { showToast(t('imp_running')); return; }
-    if (!rows.length) { showToast(t('toast_no_valid_entries'), true); return; }
-
-    // Step 1: enrich with TMDB (poster + canonical data), show progress
-    const setLabel = (txt) => { if (importBtn) { importBtn.textContent = txt; importBtn.disabled = true; } };
-    const _fetching = (n, total) => t('imp_fetching').replace('{n}', n).replace('{total}', () => total);
-    setLabel(_fetching(1, rows.length));
-    const enriched = await _enrichFromTMDB(rows, (done, total) => setLabel(_fetching(done, total)), run);
-
-    // Step 2: save to Supabase
-    setLabel(t('backup_saving'));
-    const { added, updated, skipped, failed } = await applyBackupData(enriched, (d, tot) => setLabel(t('imp_saving_n').replace('{n}', () => d).replace('{total}', () => tot)), { run });
-    if (run && run.cancelled) return;   // после выхода библиотека уже чужая (#22)
-
-    watchHistory = await loadHistoryFromDB();
-    renderHistory();
-    closeAccount();
-
-    const parts = [];
-    if (added)   parts.push(`✓ ${added} ${t('imp_added')}`);
-    if (updated) parts.push(`↻ ${updated} ${t('imp_updated')}`);
-    if (failed)  parts.push(`✕ ${failed} ${t("imp_failed_n")} - ${t("imp_retry")}`);
-    if (skipped) parts.push(`${skipped} ${t('imp_skipped')}`);
-    showToast(parts.length ? parts.join(" · ") : t('imp_no_rows'));
-  } catch(e) {
-    if (e.message !== "cancelled") showToast(t("imp_failed") + ": " + e.message, true);
-  } finally {
-    if (importBtn) { importBtn.textContent = "↑ Import CSV"; importBtn.disabled = false; }
-    if (run) ImportProgress.end(run);
-  }
-}
 
 // ── Letterboxd import ─────────────────────────────────────────────────────────
 // Letterboxd (Settings → Data → Export) gives a .zip of CSVs (watched, ratings,
@@ -17940,7 +17980,8 @@ async function backupImportLetterboxd() {
     const { added, updated, failed } = await applyBackupData(ok, (d, tot) => setStatus(`${t('backup_restoring')} ${d}/${tot}`), { preserveLocal: true, run });
     // Отменённый прогон молчит и библиотеку не перечитывает: после выхода она уже чужая (#22).
     if (run.cancelled) return;
-    watchHistory = await loadHistoryFromDB();
+    // Записи уже прошли: сбой перечитывания - не провал импорта (#29), итог с посчитанным остаётся.
+    try { watchHistory = await loadHistoryFromDB(); } catch (e) { console.warn('[import] reload', e); }
     renderHistory();
     closeAccount();
     const parts = [];
@@ -17956,7 +17997,7 @@ async function backupImportLetterboxd() {
     if (resolved.limitReached) parts.push(t("imp_limit_day"));
     else if (resolved.networkError) parts.push(t("imp_net_err"));
     else if (resolved.serverError) parts.push(t("imp_server_err"));
-    showToast(parts.length ? parts.join(" · ") : t("imp_nothing"), !!_stopped);
+    _importSummary(parts.length ? parts.join(" · ") : t("imp_nothing"), !!_stopped);
   } catch (e) {
     if (e.message !== "cancelled" && !(run && run.cancelled)) showToast(t("imp_failed") + ": " + e.message, true);
   } finally {
@@ -17990,11 +18031,13 @@ function _parseIMDbRows(text, fileName) {
   // means watched either way, and an unrated row means "to watch" only in a list.
   const isListExport = keys.includes('Position') && keys.includes('Created');
   const isWatchlist = isListExport || /watchlist/i.test(fileName || "");
-  const TYPE_MAP = { movie:'movie', short:'movie', tvmovie:'movie', video:'movie',
+  // tvShort и tvPilot - фильмы для TMDB (/find отдаёт их как фильмы), а пропадали молча (#30).
+  const TYPE_MAP = { movie:'movie', short:'movie', tvmovie:'movie', video:'movie', tvshort:'movie', tvpilot:'movie',
                      tvseries:'tv', tvminiseries:'tv', tvspecial:'tv' };
-  return recs.map(r => {
+  let skipped = 0;
+  const out = recs.map(r => {
     const type = TYPE_MAP[String(r['Title Type'] || '').toLowerCase().replace(/[^a-z]/g,'')];
-    if (!type) return null; // skip videoGame, podcastSeries, tvEpisode, musicVideo, etc.
+    if (!type) { skipped++; return null; } // skip videoGame, podcastSeries, tvEpisode, musicVideo, etc.
     const rating10 = parseFloat(r['Your Rating']);
     const rated = Number.isFinite(rating10) && rating10 > 0;
     const date = (r['Date Rated'] || r['Created'] || r['Date Added'] || '').trim();
@@ -18009,6 +18052,9 @@ function _parseIMDbRows(text, fileName) {
       added_at: /^\d{4}-\d{2}-\d{2}/.test(date) ? date : null
     };
   }).filter(r => r && r.title && r.imdbConst);
+  // Сколько строк файла не фильмы и не сериалы (эпизоды, игры): итог называет их, а не молчит (#30).
+  out.skippedTypes = skipped;
+  return out;
 }
 
 // An IMDb tt-id maps to the same TMDB entry for everyone, forever, so asking twice is pure
@@ -18211,6 +18257,7 @@ const ImportProgress = {
   begin() {
     if (this.busy()) return null;
     this._run = { cancelled: false };
+    const sum = document.getElementById('backup-summary'); if (sum) { sum.style.display = 'none'; sum.textContent = ''; }
     return this._run;
   },
   end(run) { if (this._run === run) this._run = null; },
@@ -18284,7 +18331,8 @@ async function backupImportIMDb() {
       // A foreign catalogue must never blank what the person wrote here.
       { preserveLocal: true, run });
     if (run && run.cancelled) return;   // после выхода библиотека уже чужая (#22)
-    watchHistory = await loadHistoryFromDB();
+    // Записи уже прошли: сбой перечитывания - не провал импорта (#29), итог с посчитанным остаётся.
+    try { watchHistory = await loadHistoryFromDB(); } catch (e) { console.warn('[import] reload', e); }
     renderHistory();
     // Отменённый прогон не пишет итог: его окно закрыто, а открытое сейчас - чужое, и finish()
     // спрятал бы у него «Отмену» (#37). Сохранённое до отмены остаётся сохранённым.
@@ -18302,6 +18350,7 @@ async function backupImportIMDb() {
     else if (resolved.networkError) parts.push(`<span style="color:#f87171">${escapeHtml(t("imp_net_err"))}</span>`);
     else if (resolved.serverError) parts.push(`<span style="color:#f87171">${escapeHtml(t("imp_server_err"))}</span>`);
     else if (unmatched) parts.push(`<span style="color:var(--muted)">${escapeHtml(t("imp_notfound"))}: ${escapeHtml(unmatched)}</span>`);
+    if (rows.skippedTypes) parts.push(`<span style="color:var(--muted)">${escapeHtml(t('imp_skipped_types').replace('{n}', () => rows.skippedTypes))}</span>`);
     ImportProgress.finish(parts.length
       // Name the tabs the way the app actually names them. This used to read "your Watched and
       // To-Watch lists" - in English regardless of language, and half of it does not exist:
@@ -18310,7 +18359,7 @@ async function backupImportIMDb() {
       // is missing when the server refused.
       ? parts.join('<br>') + `<br><br><span style="color:var(--muted)">${escapeHtml(
           t("imp_where")
-            .replace("{list}", (currentUser?.displayName || currentUser?.email?.split('@')[0] || 'My') + "'s List")
+            .replace("{list}", () => _personalListName())   // как называет вкладку само приложение, и функцией: «$&» в имени (#28)
             .replace("{watched}", t('tab_watched').replace(/^✓\s*/, ''))
         )}</span>`
       : escapeHtml(t("imp_nothing")));
@@ -18366,10 +18415,10 @@ async function _saveOrShareBlob(blob, filename, mimeType) {
     // ошибка. Проверка кода 9 окт, #44.
     try {
       await C.Plugins.Share.share({
-        title: 'Cinemail backup',
+        title: t('backup_share_title'),
         text: filename,
         url: uri,
-        dialogTitle: 'Save or send your Cinemail backup'
+        dialogTitle: t('backup_share_dialog')
       });
     } catch (e) {
       if (/cancel/i.test(String((e && e.message) || e || ""))) return 'cancelled';
@@ -18775,7 +18824,7 @@ async function backupImportXLSX() {
         .filter(r => r && (!me || !r.user_id || r.user_id === me))   // только свои строки, как в самой копии
         .map(r => ({
           imdb_id: String(r.imdb_id || '').trim(), title: String(r.title || '').trim(), year: String(r.year || '').trim(),
-          media_type: r.media_type || 'movie', status: r.status || 'watched',
+          media_type: r.media_type || 'movie', type_known: !!r.media_type, status: r.status || 'watched',
           list_name: r.list_id ? (names[r.list_id] || '') : '',
           stars: Number(r.stars) || 0, comment: r.comment || '',
           director: r.director || '', composer: r.composer || '', cinematographer: r.cinematographer || '', actors: r.actors || '',
@@ -18836,6 +18885,7 @@ async function backupImportXLSX() {
           imdb_id, title,
           year: String(fget(row, 'year') || "").trim(),
           media_type: String(fget(row, 'type') || "movie").trim(),
+          type_known: !!String(fget(row, 'type') || '').trim(),
           status: String(fget(row, 'status') || "watched").trim(),
           list_name: String(fget(row, 'list') || "").trim(),
           stars: parseFloat(fget(row, 'rating')) || 0,
@@ -18917,7 +18967,8 @@ async function backupImportXLSX() {
     const { added, updated, skipped, failed } = await applyBackupData(enriched, (d, tot) => setLabel(`${t('backup_saving')} ${d}/${tot}`), { run });
     if (run && run.cancelled) return;   // после выхода библиотека уже чужая (#22)
     await loadListsCache();
-    watchHistory = await loadHistoryFromDB();
+    // Записи уже прошли: сбой перечитывания - не провал импорта (#29), итог с посчитанным остаётся.
+    try { watchHistory = await loadHistoryFromDB(); } catch (e) { console.warn('[import] reload', e); }
     renderHistory();
     closeAccount();
     const parts = [];
@@ -18931,7 +18982,7 @@ async function backupImportXLSX() {
       const lim = listsMissing.find(x => /list_limit/.test(String((x.err && x.err.message) || x.err || '')));
       if (lim) parts.push(_listErrText(lim.err));
     }
-    showToast(parts.join(" · ") || t('imp_nothing_changed'), listsMissing.length > 0);
+    _importSummary(parts.join(" · ") || t('imp_nothing_changed'), listsMissing.length > 0);
   } catch(e) {
     if (e.message !== "cancelled") showToast(t("imp_failed") + ": " + e.message, true);
   } finally {
@@ -19201,7 +19252,10 @@ async function loadFeedbackReplies() {
     const byId = new Map();
     [...(recent.data || []), ...(unread.data || [])].forEach(f => byId.set(f.id, f));
     const data = [...byId.values()].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-    if(error||!data.length){el.style.display="none";return;}
+    // Сбой - не «отзывов нет» (#49): supabase-js отдаёт обрыв и таймаут в error, и блок прятался молча, без
+    // сообщения и повтора, а точка на иконке продолжала гореть. Ошибка идёт в ветку с «Повторить».
+    if (error) throw new Error(error.message || 'feedback_history');
+    if(!data.length){el.style.display="none";return;}
     const unreadReplies=data.filter(f=>f.reply&&!f.read_by_user);
     if(unreadReplies.length){
       await sbClient.from("feedback").update({read_by_user:true}).in("id",unreadReplies.map(f=>f.id));
@@ -19215,7 +19269,7 @@ async function loadFeedbackReplies() {
       ${data.map(f=>`<div style="margin-bottom:10px;padding:10px;background:rgba(255,255,255,0.03);border-radius:8px;border:1px solid var(--border)">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
           <div style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px">${typeIcon[f.type]||typeIcon.other} ${_fmtDT(f.created_at)}</div>
-          <button data-del-id="${f.id}" onclick="deleteFeedback('${f.id}')" style="background:none;border:none;color:#888;cursor:pointer;font-size:18px;line-height:1;padding:6px 8px;border-radius:6px;transition:background .15s" onmouseover="this.style.background='rgba(255,255,255,0.08)'" onmouseout="this.style.background='none'">${icon('x', 16)}</button>
+          <button data-del-id="${f.id}" onclick="deleteFeedback('${f.id}')" style="background:none;border:none;color:#888;cursor:pointer;font-size:18px;line-height:1;padding:6px 8px;border-radius:6px;transition:background .15s" onpointerenter="if(event.pointerType==='mouse'){this.style.background='rgba(255,255,255,0.08)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.background='none'}">${icon('x', 16)}</button>
         </div>
         <div style="font-size:13px;color:#ccc">${escapeHtml(_fbShownMsg(f.message))}</div>
         ${f.screenshot_url?`<a data-shot="${escapeHtml(_fbShotPath(f.screenshot_url))}" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px"><img data-shot-img="${escapeHtml(_fbShotPath(f.screenshot_url))}" style="max-width:120px;max-height:80px;border-radius:6px;border:1px solid var(--border);object-fit:cover" alt="Screenshot"/></a>`:""}
@@ -19409,12 +19463,18 @@ async function _mapsShow() {
   const geo = new ml.GeolocateControl({ positionOptions: { enableHighAccuracy: false, timeout: 10000 },
                                         trackUserLocation: false, showAccuracyCircle: true, fitBoundsOptions: { maxZoom: 11 } });
   map.addControl(geo, 'top-right');
-  geo.on('error', () => showToast(t('maps_loc_denied'), true));
+  // Совет «разреши доступ» - только при запрете (код 1, #108): таймаут в помещении и выключенная служба
+  // геолокации советовали разрешить то, что уже разрешено. Неудача снимает и шаг, положенный в путь назад
+  // при нажатии (#107): иначе первый крестик возвращал то же самое место.
+  geo.on('error', (e) => {
+    showToast(t(e && e.code === 1 ? 'maps_loc_denied' : 'maps_loc_off'), true);
+    if (_mapsGeoPushed) { _mapsStack.pop(); _mapsGeoPushed = false; _mapsIdle(); }
+  });
   // До нажатия запоминаем, где человек был: «Где я» из любопытства не должно стоить Лиссабона
   // (проверка test-1, 13 окт: карта улетела в Батуми, и вернуться было нечем). Перехват в фазе
   // погружения - раньше, чем кнопка сдвинет карту.
   box.addEventListener('click', e => { if (e.target.closest('.maplibregl-ctrl-geolocate')) _mapsBackCapture(); }, true);
-  geo.on('geolocate', pos => _mapsNearMe(pos.coords.longitude, pos.coords.latitude));
+  geo.on('geolocate', pos => { _mapsGeoPushed = false; _mapsNearMe(pos.coords.longitude, pos.coords.latitude); });
   map.on('style.load', () => _mapsPaint(map));
   // БЕЗ СЕТИ КАРТА НЕ ВИСИТ НА «ЗАГРУЖАЮ» (#102). 'load' приходит, только когда пришёл стиль с
   // tiles.openfreemap.org; не пришёл - не приходит никогда, а экземпляр уже создан, и следующий заход
@@ -19456,7 +19516,15 @@ async function _mapsShow() {
     map.on('click', async e => {
       const f = _mapsHit(map, e.point);
       // Тап мимо точек закрывает открытое - шаг назад, как крестик (разбор карты 29 окт, пункт 2).
-      if (!f) { if (_mapsSel != null || _mapsNearOn || _mapsCityOf != null) _mapsStepBack(); return; }
+      // Тап мимо точки не уводит с вкладки (#104): если дно пути - вкладка поиска, он только закрывает лист,
+      // а кнопка «← Поиск» остаётся. Уйти с карты - явным нажатием, а не случайным касанием между точками.
+      if (!f) {
+        if (_mapsSel != null || _mapsNearOn || _mapsCityOf != null) {
+          const top = _mapsStack[_mapsStack.length - 1];
+          if (top && top.tab) _mapsIdle(); else _mapsStepBack();
+        }
+        return;
+      }
       if (f.layer.id !== 'clusters') { if (f.properties.i !== _mapsSel) { _mapsPush(); _mapsSelect(f.properties.i); } return; }
       // СКОПЛЕНИЕ - ЦЕЛИКОМ, А НЕ НА ШАГ БЛИЖЕ. Шаг по зуму вёл к Лидсу за 11 нажатий
       // (7411 -> 3815 -> 685 -> ... -> 4), в среднем по 17 случайным местам за 7 (замер 28 окт).
@@ -19486,10 +19554,16 @@ function _mapsHitRadius(f) {
   if (f.layer.id === 'clusters') { const n = f.properties.point_count; return (n < 20 ? 12 : n < 200 ? 15 : n < 1000 ? 18 : 22) + 1.5; }
   return f.layer.id === 'pt-city' ? 10 : 6.5;
 }
+// Долгота - на той копии мира, что ближе к опорной (#109): queryRenderedFeatures отдаёт [-180, 180], а
+// project её не переносит, и за антимеридианом центры точек уезжали на ширину мира - палец выбирал не
+// ближайшую точку, а карта лишний раз сдвигалась к уже видимой.
+const _nearCopy = (lng, ref) => lng + 360 * Math.round((ref - lng) / 360);
 function _mapsHit(map, p) {
   let best = null, bestEdge = Infinity, bestCentre = Infinity;
+  const refLng = map.unproject([p.x, p.y]).lng;
   for (const f of map.queryRenderedFeatures([[p.x - _MAPS_HIT, p.y - _MAPS_HIT], [p.x + _MAPS_HIT, p.y + _MAPS_HIT]], { layers: _MAPS_HIT_LAYERS })) {
-    const c = map.project(f.geometry.coordinates), centre = Math.hypot(c.x - p.x, c.y - p.y);
+    const [flng, flat] = f.geometry.coordinates;
+    const c = map.project([_nearCopy(flng, refLng), flat]), centre = Math.hypot(c.x - p.x, c.y - p.y);
     const edge = Math.max(0, centre - _mapsHitRadius(f));
     if (edge < bestEdge || (edge === bestEdge && centre < bestCentre)) { best = f; bestEdge = edge; bestCentre = centre; }
   }
@@ -19601,12 +19675,21 @@ function _mapsMore() {
 // Поэтому только для строк, которые реально видны, по четыре сразу, и с памятью на телефоне:
 // открыть то же место второй раз ничего не стоит. Одно место - около десяти запросов из
 // дневных двух тысяч; картинка w92 весит несколько килобайт.
-const _POSTER_KEY = 'cm_posters';
+// СРОК И ЯЗЫК (#111). Пути постеров жили без даты и без языка: дольше, чем позволяют бесплатные условия
+// TMDB (обновлять сохранённое не реже раза в полгода, outstanding 1.9), и после смены языка оставались
+// прежними. Теперь запись - [путь, когда взят], ключ - язык и фильм, и запись старше 90 дней спрашивается
+// заново. Прежний кеш без дат удаляется целиком.
+const _POSTER_KEY = 'cm_posters_v2', _POSTER_TTL = 90 * 86400e3;
 let _posterCache = null, _posterQueue = [], _posterBusy = 0, _posterIO = null;
 function _posterStore() {
   if (_posterCache) return _posterCache;
-  try { _posterCache = JSON.parse(localStorage.getItem(_POSTER_KEY) || '{}'); } catch (e) { _posterCache = {}; }
+  try { localStorage.removeItem('cm_posters'); _posterCache = JSON.parse(localStorage.getItem(_POSTER_KEY) || '{}'); } catch (e) { _posterCache = {}; }
   return _posterCache;
+}
+const _posterKey = k => _tmdbLang() + ':' + k;
+function _posterGet(k) {
+  const v = _posterStore()[_posterKey(k)];
+  return Array.isArray(v) && Date.now() - v[1] < _POSTER_TTL ? v : null;
 }
 function _posterSave() {
   try {
@@ -19619,11 +19702,11 @@ function _posterPaint(el, path) { if (path) el.style.backgroundImage = `url("htt
 function _posterPump() {
   while (_posterBusy < 4 && _posterQueue.length) {
     const el = _posterQueue.shift(), k = el.dataset.k;
-    const c = _posterStore();
-    if (k in c) { _posterPaint(el, c[k]); continue; }
+    const c = _posterStore(), hit = _posterGet(k);
+    if (hit) { _posterPaint(el, hit[0]); continue; }
     _posterBusy++;
     tmdbFetch(`/${k[0] === 't' ? 'tv' : 'movie'}/${encodeURIComponent(k.slice(1))}?language=${_tmdbLang()}`)
-      .then(r => { if (r && !r.error) { c[k] = r.poster_path || ''; _posterSave(); } _posterPaint(el, c[k]); })
+      .then(r => { if (r && !r.error) { c[_posterKey(k)] = [r.poster_path || '', Date.now()]; _posterSave(); } const h = _posterGet(k); _posterPaint(el, h ? h[0] : ''); })
       .catch(() => {})
       .finally(() => { _posterBusy--; _posterPump(); });
   }
@@ -19639,7 +19722,8 @@ function _mapsPosters() {
     }), { rootMargin: '200px' });
   els.forEach(el => {
     el.dataset.seen = '1';
-    if (el.dataset.k in c) _posterPaint(el, c[el.dataset.k]);
+    const hit = _posterGet(el.dataset.k);
+    if (hit) _posterPaint(el, hit[0]);
     else if (_posterIO) _posterIO.observe(el);
   });
 }
@@ -19649,8 +19733,10 @@ function _mapsPosters() {
 // а если до «Где я» было открыто место или фильм, первой строкой - возврат туда. Координаты
 // считаются здесь же и никуда не уходят (privacy.html, раздел 2.4).
 let _mapsNear = null, _mapsNearOn = false;
+// Шаг кладётся один на нажатие, пока ждём ответа геолокации: два быстрых нажатия клали два (#107).
+let _mapsGeoPushed = false;
 function _mapsBackCapture() {
-  if (!_mapsNearOn) _mapsPush();                    // повторное «Где я» - не новый шаг
+  if (!_mapsNearOn && !_mapsGeoPushed) { _mapsPush(); _mapsGeoPushed = true; }   // повторное «Где я» - не новый шаг
 }
 
 // ПУТЬ НАЗАД НА КАРТЕ - ОДИН СТЕК (разбор карты 29 окт, пункты 1-2; root CLAUDE.md, «путь назад»).
@@ -19662,7 +19748,9 @@ function _mapsBackCapture() {
 const _mapsStack = [];
 let _mapsCityOf = null;          // открыт список «Другие места» этого города
 function _mapsSnap() {
-  return { sel: _mapsSel, film: _mapsFilm, near: _mapsNearOn, city: _mapsCityOf,
+  // filmFrom - и путь «Назад к фильму» (#106): крестик режима фильма снимал его, и шаг назад возвращал
+  // места фильма без единой кнопки назад.
+  return { sel: _mapsSel, film: _mapsFilm, near: _mapsNearOn, city: _mapsCityOf, filmFrom: _mapsFilmFrom,
            center: _map ? _map.getCenter().toArray() : null, zoom: _map ? _map.getZoom() : null };
 }
 function _mapsPush() {
@@ -19688,6 +19776,7 @@ function _mapsStepBack() {
   if (!s) { _mapsIdle(); return; }
   if (s.tab) { _mapsStack.length = 0; _mapsIdle(); switchTab(s.tab); return; }
   if (s.film !== _mapsFilm) { _mapsFilm = s.film; _map?.getSource('places')?.setData(_mapsFeatures()); }
+  if (s.film && s.filmFrom) _mapsFilmFrom = s.filmFrom;
   if (s.near && _mapsNear) _mapsNearShow();
   else if (s.city != null) _mapsCityPlaces(s.city);
   else if (s.sel != null) _mapsSelect(s.sel);
@@ -19802,9 +19891,10 @@ function _mapsSelect(i) {
 function _mapsKeepInView(i) {
   if (!_map) return;
   _map.resize();
-  const p = _mapsData.p[i], pt = _map.project([p[0], p[1]]), c = _map.getContainer(), pad = 30;
+  const p = _mapsData.p[i], lng = _nearCopy(p[0], _map.getCenter().lng);
+  const pt = _map.project([lng, p[1]]), c = _map.getContainer(), pad = 30;
   if (pt.x < pad || pt.y < pad || pt.x > c.clientWidth - pad || pt.y > c.clientHeight - pad)
-    _map.easeTo({ center: [p[0], p[1]] });
+    _map.easeTo({ center: [lng, p[1]] });
 }
 
 // Фото места с Wikimedia Commons, с автором и лицензией (их хранит атлас): часть файла по
@@ -20270,7 +20360,7 @@ const _SB_OPTS = { global: { fetch: _guardedFetch } };
     // so point at it rather than describing it.
     const _el = document.getElementById("signin-error");
     if (_el) _el.insertAdjacentHTML("beforeend",
-      `<br><a onclick="showScreen('forgot')" style="color:var(--accent-text);font-weight:700;cursor:pointer">${t('forgot_link')}</a>`);
+      `<br><a role="button" tabindex="0" onclick="showScreen('forgot')" style="color:var(--accent-text);font-weight:700;cursor:pointer">${t('forgot_link')}</a>`);
   }
   else{ if(!_maybeShowOnboarding()) showScreen("signin"); }
   _applyI18n(); // apply stored language preference to static elements
@@ -20344,7 +20434,7 @@ const _SB_OPTS = { global: { fetch: _guardedFetch } };
 document.addEventListener("visibilitychange", async () => {
   if(document.visibilityState !== "visible" || !currentUser) return;
   try { await sbClient.auth.refreshSession(); } catch(e) {}
-  checkPendingInvites(false);
+  checkPendingInvites();
   pollFeedbackReplies();
   // Входящие перечитываются при каждом возврате, на какой бы вкладке человек ни оказался.
   // Проверка кода 9 окт, #61: кэш держался только на realtime, а пропущенные за время фона
@@ -20368,7 +20458,7 @@ if ("serviceWorker" in navigator) {
   // Новая пакетная операция дописывается в этот список. Стоит над комментарием тестовой
   // страницы по той же причине, что и _swCtrl.
   let _swBatch = 0;
-  for (const n of ["backupImportCSV", "backupImportLetterboxd", "backupImportIMDb", "backupImportXLSX", "backfillCrewData"]) {
+  for (const n of ["backupImportLetterboxd", "backupImportIMDb", "backupImportXLSX", "backfillCrewData"]) {
     const raw = window[n];
     if (typeof raw !== "function") continue;
     window[n] = async function () { _swBatch++; try { return await raw.apply(this, arguments); } finally { _swBatch--; } };
