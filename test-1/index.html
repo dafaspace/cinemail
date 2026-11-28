@@ -3305,7 +3305,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.25-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.26-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -7033,6 +7033,14 @@ async function loadHistoryFromDB() {
 let _histSeq = 0;
 // Строка базы -> запись библиотеки. Отдельно, чтобы confirmAdd мог положить в память строку,
 // которую вернула запись, когда перечитать библиотеку не удалось (#25).
+// Дата на карточке просмотренного - день просмотра, если человек его знает (Дафа, 27 нояб: «2 да»).
+// Без него - дата строки, как было. Тот же вид, что у date (en-GB, дд/мм/гггг), и без часового пояса:
+// '2026-11-20' - это день, а new Date() сдвинул бы его западнее Гринвича на вчера.
+function _shownDate(e) {
+  const w = e && e.watchedAt;
+  const m = w && /^(\d{4})-(\d{2})-(\d{2})/.exec(String(w));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : ((e && e.date) || '');
+}
 function _rowToEntry(r) {
   return {
     id: r.id, tmdbID: r.imdb_id, title: r.title, year: r.year,
@@ -9005,7 +9013,7 @@ async function openDetail(id, type) {
 
     // Watched films show a status strip (date + rating) instead of a checklist
     const watchedStatusLine = (status === "watched")
-      ? `<div class="detail-status-line">${_icoEye(true)} <span>${t('act_watched')}</span>${existing && existing.date ? `<span style="color:var(--muted)">· ${existing.date}</span>` : ""}${existing && existing.stars ? `<span style="display:inline-flex;gap:1px">${starsHTML(existing.stars)}</span>` : ""}</div>`
+      ? `<div class="detail-status-line">${_icoEye(true)} <span>${t('act_watched')}</span>${existing && _shownDate(existing) ? `<span style="color:var(--muted)">· ${escapeHtml(_shownDate(existing))}</span>` : ""}${existing && existing.stars ? `<span style="display:inline-flex;gap:1px">${starsHTML(existing.stars)}</span>` : ""}</div>`
       : "";
 
     // One primary action by state (Watched / Edit), Share secondary. Close is handled by the × and tap-outside.
@@ -10053,14 +10061,14 @@ function renderHistory() {
         const opStatus  = op.status;
         const opStars   = op.stars;
         const opComment = op.comment;
-        const opDate    = op.date;
+        const opDate    = opStatus === 'watched' ? _shownDate(op) : op.date;
         return `
         <div class="hist-card ${opStatus==='plan'?'plan':''}" data-movie-id="${item.id}" onclick="${item.tmdbID?`openDetail('${escapeJsAttr(item.tmdbID)}','${escapeJsAttr(item.mediaType||"movie")}')`:''}">
           <div style="display:flex;gap:11px;width:100%">
             <div class="hist-poster">${item.poster&&item.poster!=="N/A"?`<img src="${escapeHtml(item.poster)}" alt="" onerror="this.parentNode.innerHTML=icon('film',26)"`+`>`:icon('film',22)}</div>
             <div style="flex:1;min-width:0">
               <div class="hist-title">${escapeHtml(item.title)}</div>
-              <div class="hist-meta">${escapeHtml(item.year ?? '')} · ${escapeHtml(item.date ?? '')}</div>
+              <div class="hist-meta">${escapeHtml(item.year ?? '')} · ${escapeHtml((opStatus === 'watched' ? _shownDate(op) : item.date) ?? '')}</div>
               ${opStatus==="watched"
                 ? `<div style="display:flex;gap:2px;margin-top:3px">${starsHTML(opStars)}</div>`
                 : ''}
