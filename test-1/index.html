@@ -3305,7 +3305,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.26-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.27-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -11269,12 +11269,21 @@ function _stem(word) {
 //   - кириллический термин из трёх букв - это само слово, и ему равна основа слова не длиннее семи букв;
 //   - грузинская основа может быть из двух букв («ომ» - война), письмо там суффиксное;
 //   - романские множественные: «cani» и «cane», «lupi» и «lupo» - одно слово без последней гласной.
+// Английские слова, равные романской форме термина таблицы (сверено со словарём 29 ноя): gate - gato,
+// fare - faro, indies - india, francis и frances - france, villa - ville, circa - circo, lobe - lobo.
+const _ROM_NOT = new Set(['gate', 'gates', 'fare', 'fares', 'indie', 'indies', 'francis', 'frances', 'villa', 'villas',
+  'circa', 'lobe', 'lobes', 'chinos']);
 function _stemEq(w, ws, st) {
   if (/[\u10a0-\u10ff]/.test(st)) { const s2 = _stemKa(st); return s2.length >= 2 && ws === s2; }
   if (st.length === 3 && /[а-яёіїєґ]/i.test(st)) return w.length <= 7 && ws === st;
   const ss = _stem(st);
   if (ws.length >= 4 && ss.length >= 4 && ws === ss) return true;
-  if (/^[a-z]+$/.test(w) && /^[a-z]+$/.test(st) && /[aeio]$/.test(st) && st.length <= 6) {
+  // Проверка 28 ноя, #86 и #103: голое слово без гласной на конце тоже проходило, core('can') ===
+  // core('cane'), и «a film i can watch» давал собак, «rom com» Рим, «box office» бокс, «far from home»
+  // маяки, «indies» Индию. Теперь гласная (или гласная и s) должна быть и у слова: это множественное,
+  // а не другое слово. Английские слова, которые совпадают и так, перечислены в _ROM_NOT.
+  if (/^[a-z]+$/.test(w) && /^[a-z]+$/.test(st) && /[aeio]$/.test(st) && st.length <= 6
+      && /[aeio]s?$/.test(w) && !_ROM_NOT.has(w)) {
     const core = x => x.replace(/s$/, '').replace(/[aeio]$/, '');
     const a = core(w), b = core(st);
     return a.length >= 3 && a === b && w.length <= st.length + 1;
@@ -11302,7 +11311,7 @@ const _FIRST_NAMES = new Set(('kevin kurt orson rachel samantha tod sebastian pe
   'sigourney denzel leonardo brad tom ben matt keanu harrison clint ian hugh colin mads gael diego joaquin cillian ' +
   'timothee saoirse emmanuelle juliette jessica jean luc wes jim michel gerard vincent nanni ken takeshi ' +
   'hirokazu chantal abbas asghar jafar nuri bela andrey nikita elem aleksei aleksandr tarsem baz danny ridley tony').split(' '));
-const _qNorm = s => String(s||"").toLowerCase().replace(/[ё]/g,'е').replace(/([а-яіїєґ])['’`]([а-яіїєґ])/g,'$1ʼ$2').replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim();
+const _qNorm = s => String(s||"").toLowerCase().replace(/\bcan['’]t\b/g,'can not').replace(/\bwon['’]t\b/g,'will not').replace(/n['’]t\b/g,' not').replace(/[ё]/g,'е').replace(/([а-яіїєґ])['’`]([а-яіїєґ])/g,'$1ʼ$2').replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim();
 
 // Strip the mood words out and hand back what is left, which is the subject.
 // Words that carry no subject and must be removed BEFORE matching, not after. Filtering them
@@ -11565,6 +11574,8 @@ const _QSTOP = ('про про about with films film movie movies кино фи�
   'cinema kino anni cine filme peliculas the of from de la le les des du un une et avec sur pour ' +
   'el los las con y e por sobre para pelicula peliculas ' +
   'di il lo gli un una su per film sul ' +
+  // 29 ноя, #86: немецкое «noch» стеммер сводил с «noche» (ночь).
+  'noch ich ' +
   'та і з на що який яка які ' +
   // 11 окт: «фільми про котів», «Filme über Katzen», «film sui gatti», «películas de gatos».
   'ფილმი ფილმები ფილმებ კინო სერიალ იანების იანები იანებში იანი сюжет кіно фільм фільми фільмів über uber sui sul sugli sulle película películas années anni años anos ' +
@@ -11746,22 +11757,41 @@ function _splitQuery(q) {
   // уходит в «Не учтено». Между отрицанием и словом допускаются связки: "not too sad",
   // "pas de horreur", "не слишком тяжёлое". Грузинское "გარეშე" стоит после слова.
   const _NEG = new Set(['не', 'без', 'ни', 'нет', 'ні', 'not', 'no', 'without', 'nothing', 'non', 'ohne', 'nicht',
-    'kein', 'keine', 'keinen', 'keiner', 'sans', 'pas', 'sin', 'nada', 'senza', 'niente', 'არა']);
+    'kein', 'keine', 'keinen', 'keiner', 'sans', 'pas', 'sin', 'nada', 'senza', 'niente', 'არა',
+    // Проверка 28 ноя, #85: самых частых отрицаний не было, и «никаких ужасов», «aucun film d'horreur»,
+    // «nessun horror», «i don't want horror» давали хоррор. «don't» _qNorm теперь пишет как «do not».
+    'никаких', 'никакого', 'никакой', 'никакая', 'никакие', 'ничего', 'нельзя', 'жодних', 'жодного', 'жодної',
+    'жодна', 'жоден', 'нічого', 'არ', 'არაფერი', 'არანაირი', 'never', 'none', 'nie', 'nein', 'aucun',
+    'aucune', 'rien', 'jamais', 'ningun', 'ninguna', 'ninguno', 'nessun', 'nessuno', 'nessuna', 'nenhum',
+    'nenhuma', 'nao', 'nunca', 'mai']);
   const _NEG_SKIP = new Set(['слишком', 'очень', 'особо', 'сильно', 'совсем', 'так', 'такой', 'такое', 'такие', 'про',
     'о', 'об', 'too', 'very', 'so', 'overly', 'any', 'a', 'an', 'the', 'about', 'of', 'zu', 'sehr', 'allzu', 'trop',
     'tres', 'de', 'du', 'des', 'd', 'un', 'une', 'demasiado', 'muy', 'tan', 'troppo', 'molto', 'cosi', 'di',
     'занадто', 'дуже', 'надто', 'такий', 'таке', 'зовсім', 'ძალიან', 'ზედმეტად',
     // #77: «не такой уж страшный», «не самый страшный», «not that scary» - отрицание садилось на связку.
-    'уж', 'самый', 'самое', 'самая', 'самые', 'that', 'this', 'una', 'uno', 'el', 'la', 'le', 'les', 'il']);
+    'уж', 'самый', 'самое', 'самая', 'самые', 'that', 'this', 'una', 'uno', 'el', 'la', 'le', 'les', 'il',
+    // Проверка 28 ноя, #87: отрицание садилось на глагол или на «l'», и слово за ним включалось:
+    // «que no sea de terror», «не надо ужасов», «чтобы не было страшно», «ни капли», «pas l'horreur»,
+    // «i do not want horror», «არ მინდა საშინელი».
+    'l', 'sea', 'sean', 'seas', 'es', 'sia', 'siano', 'soit', 'sei', 'seja', 'sejam', 'надо', 'нужно', 'хочу',
+    'хочется', 'хотелось', 'было', 'будет', 'был', 'была', 'были', 'капли', 'треба', 'хочу', 'хочеться',
+    'було', 'want', 'wanna', 'need', 'like', 'is', 'be', 'quiero', 'voglio', 'veux', 'voudrais', 'aime',
+    'will', 'mochte', 'mag', 'quero', 'მინდა', 'მსურს', 'მიყვარს']);
   // ИМЯ И ФАМИЛИЯ - ЧЕЛОВЕК, А НЕ ТЕМА (#80). Фамилия равна иностранному слову таблицы целиком:
   // «peter berg» давал горы, «sebastian koch» поваров, «tod browning» смерть, «kevin spacey» космос.
   // Латинское слово сразу после известного имени вместе с ним - имя: таблицы оба не читают, и
   // они уходят в поиск человека. В списке только имена, которые не обычные слова и не места (нет mark,
   // rose, will, guy, roman, christian, florence, victoria).
   const _nameBusy = new Set();
+  // Проверка 28 ноя, #90: сторож глотал испанское «francés» (свёрнутое - «frances»), «linda» и «donna».
+  // Имя пишется без ударения и не стоит после артикля или предлога («una donna vampiro»).
+  const _rawWords = _qNorm(qLeft).split(' ').filter(Boolean);
+  const _ROM_ART = new Set(['una', 'un', 'la', 'il', 'el', 'lo', 'di', 'su', 'de', 'muy', 'tan', 'e', 'y', 'per', 'con',
+    'pelicula', 'peliculas']);
   allWords.forEach((w, i) => {
     const nx = allWords[i + 1];
-    if (_FIRST_NAMES.has(w) && nx && /^[a-z]{2,}$/.test(nx) && !_isStop(nx)) { _nameBusy.add(i); _nameBusy.add(i + 1); }
+    if (_FIRST_NAMES.has(w) && _rawWords[i] === w && !(i > 0 && _ROM_ART.has(allWords[i - 1]))
+        && nx && /^[a-z]{2,}$/.test(nx) && !_isStop(nx)) { _nameBusy.add(i); _nameBusy.add(i + 1); }
   });
   const _negPre = new Map();       // место отрицаемого слова -> места отрицания и связок перед ним
   allWords.forEach((w, i) => {
@@ -11773,8 +11803,15 @@ function _splitQuery(q) {
       while (j < allWords.length && j - i <= 4 && (_NEG_SKIP.has(allWords[j]) || _isStop(allWords[j]))) j++;
       if (j < allWords.length && !_NEG.has(allWords[j]) && !_negPre.has(j))
         _negPre.set(j, Array.from({ length: j - i }, (_, k) => i + k));
+      // Отрицание в конце, после слова (#87): «ужасов не надо», «საშინელი არ მინდა», «horror, no».
+      // Впереди одни связки - значит, отрицается слово перед ним.
+      else if (j >= allWords.length && i > 0 && !_NEG.has(allWords[i - 1]) && !_negPre.has(i - 1))
+        _negPre.set(i - 1, Array.from({ length: j - i }, (_, k) => i + k));
     } else if (w === 'გარეშე' && i > 0 && !_negPre.has(i - 1)) _negPre.set(i - 1, [i]);
   });
+  // Места самого отрицания и его связок: своего они не включают. «no sea de terror» - «sea» тут глагол,
+  // а не море (#87).
+  const _negLink = new Set([..._negPre.values()].flat());
   const _negHits = [];             // { at, n, tbl, row } - что нашлось только под отрицанием
   const _negBusy = new Set();      // места слов отрицательной фразы: своё они не включают
   // Какие слова прочитала каждая строка таблицы. Нужно полке: она знает только свой предмет, и
@@ -11813,7 +11850,7 @@ function _splitQuery(q) {
     let found = _phraseRows.has(row);
     words.forEach((w0, k) => {
       const w = _fold(w0), at = _wordIx[k];
-      if (_phraseWords.has(w) || _negBusy.has(at) || _nameBusy.has(at)) return;
+      if (_phraseWords.has(w) || _negBusy.has(at) || _nameBusy.has(at) || _negLink.has(at)) return;
       // Под отрицанием слово ничего своего не включает, а запоминается для разбора ниже.
       if (_negPre.has(at)) {
         const ws0 = _stem(w);
@@ -18483,7 +18520,7 @@ async function _loadExcelJS() {
 // Ensure a list with each given name exists and is owned by the current user.
 // Returns { map: lowercasedName→id, created: N } so import can reattach films
 // to lists by their human name (and recreate any missing ones on restore).
-async function _ensureListsByName(names, memberOnly) {
+async function _ensureListsByName(names, memberOnly, ownedInCopy) {
   const map = {}, notCreated = [];
   let created = 0;
   if (!currentUser || !names.length) return { map, created };
@@ -18514,8 +18551,15 @@ async function _ensureListsByName(names, memberOnly) {
   (owned || []).forEach(l => { _note(l); if (l && l.id) own.add(l.id); });
   (mem || []).forEach(m => _note(m.lists));
   const alts = {};
+  // МОЙ ПО КОПИИ - МОЙ И ЗДЕСЬ (проверка 28 ноя, #25). Единственный список с этим именем сразу
+  // становился местом, даже если он чужой, а по копии список был моим: фильмы, оценки и заметки
+  // уходили в общий список друга, где их видят все участники. Слабый признак (совпало имя) перебивал
+  // сильный (по копии я владелец). Теперь такое имя получает свой новый список, а чужой с тем же
+  // именем не трогается. Копия без ролей (старый CSV) ведёт себя как раньше.
+  const needOwn = new Set();
   Object.keys(ids).forEach(k => {
     const all = [...ids[k]];
+    if (ownedInCopy && ownedInCopy.has(k) && !all.some(id => own.has(id))) { needOwn.add(k); return; }
     if (all.length === 1) { map[k] = all[0]; return; }
     alts[k] = all;
     const theirs = all.filter(id => !own.has(id));
@@ -18527,7 +18571,7 @@ async function _ensureListsByName(names, memberOnly) {
     const name = String(raw || "").trim();
     if (!name) continue;
     const key = name.toLowerCase();
-    if (ids[key] || map[key]) continue;                  // уже есть (одно или несколько)
+    if (map[key] || (ids[key] && !needOwn.has(key))) continue;   // уже есть (одно или несколько)
     if (memberOnly && memberOnly.has(key)) continue;     // чужой список - своим не заводим
     try {
       const { data, error } = await sbClient.from('lists').insert({ name, owner_id: currentUser.id }).select().single();
@@ -18818,6 +18862,7 @@ async function backupImportXLSX() {
 
     let rows, listNamesFromBackup = [], hasListCol = false;
     const memberOnly = new Set();   // списки, где по копии я был только участником (#38)
+    const ownedInCopy = new Set();  // списки, где по копии я владелец - прямо, а не по умолчанию (#25)
     if (/\.csv$/i.test(file.name)) {
       // Legacy CSV path - parse via the same RFC 4180 reader the old button used.
       const text = await file.text();
@@ -18835,6 +18880,7 @@ async function backupImportXLSX() {
         if (!l || !l.id || !l.name) return;
         const nm = String(l.name).trim(); names[l.id] = nm; listNamesFromBackup.push(nm);
         (me && l.owner_id && l.owner_id !== me ? memberOnly : owners).add(nm.toLowerCase());
+        if (me && l.owner_id === me) ownedInCopy.add(nm.toLowerCase());
       });
       owners.forEach(k => memberOnly.delete(k));
       hasListCol = true;
@@ -18933,6 +18979,7 @@ async function backupImportXLSX() {
           listNamesFromBackup.push(nm);
           const role = rcol ? String(cellText(row.getCell(rcol)?.value) || "").trim().toLowerCase() : "";
           (role === 'member' ? memberOnly : owners).add(nm.toLowerCase());
+          if (role === 'owner') ownedInCopy.add(nm.toLowerCase());
         });
         owners.forEach(k => memberOnly.delete(k));
       }
@@ -18957,7 +19004,7 @@ async function backupImportXLSX() {
     let listsCreated = 0, listsMissing = [];
     if (wantedLists.size) {
       setLabel(t('backup_restoring'));
-      const { map, alts, created, failed, notCreated } = await _ensureListsByName([...wantedLists], memberOnly);
+      const { map, alts, created, failed, notCreated } = await _ensureListsByName([...wantedLists], memberOnly, ownedInCopy);
       listsMissing = notCreated || [];
       // Could not read the existing lists, so we cannot tell which need creating.
       // Restoring the films without their lists is recoverable; creating a second copy
