@@ -3306,7 +3306,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.30-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.31-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -10731,7 +10731,7 @@ const _MOODS = [
   { id:'autumn',  g:'18,9648',        terms:'autumn fall melanchol осенн меланхол грусн сумрачн herbst autunno automne otoño otono შემოდგომ herbstlich atmospheric moody атмосферн атмосферное атмосферний atmospharisch atmosferico atmospherique atmosferico' },
   { id:'heavy',   g:'18,10752,36',    terms:'heavy =hard bleak grim тяжел мрачн жестк готич депресс schwer pesante lourd duro depressing gritty депрессивн гнетущ безысходн депресивн' },
   { id:'light',   g:'35,10749,16',    terms:'light easy fun лёгк легк весел непринужд მსუბუქ leicht leggero léger ligero' },
-  { id:'slow',    g:'18',             terms:'slow quiet contemplative медленн повільн =ნელი тих тихи тихо созерцат медитат гипнотич langsam lento lent minimalist minimal минимали мінімаліст minimalistisch minimalista minimaliste' },
+  { id:'slow',    g:'18',             terms:'slow quiet contemplative медленн повільн =ნელი тихий тихое тихая тихие тихих тихого тихой тихи тихо созерцат медитат гипнотич langsam lento lent minimalist minimal минимали мінімаліст minimalistisch minimalista minimaliste' },
   { id:'think',   g:'18,878,9648',    terms:'think clever mind подумать подума умн сложн интеллект nachdenk riflessiv riflettere დასაფიქრ réfléch pensar philosophical thought_provoking философ філософ philosophisch filosofico philosophique filosofico задуматься заставляет_задуматься' },
   { id:'cry',     g:'18,10749',       terms:'cry sad tears поплакать поплака llorar weinen ასატირებ груст слёз слез traurig triste piangere pleurer sentimental sentiment emotional сентимент эмоциональн емоційн sentimentale sentimentalisch emotionale' },
   // neg - жанр, который снимается, когда настроение отрицают: "не страшное" - это без хоррора
@@ -10880,7 +10880,8 @@ const _SUBJECTS = [
   { k:'dog',          terms:'собак пес псы собач щено hund chien perro cane ძაღლ dog dogs ძაღლებ' },
   { k:'horse',        terms:'лошад конь кон pferd cheval caballo cavallo ცხენ horse' },
   { k:'wolf',         terms:'волк вовк wolf loup lobo lupo მგელ' },
-  { k:'bear',         terms:'медвед ведмід ведмед baer bär ours oso orso bear' },
+  // «bär» после _fold - «bar», и английский бар давал медведя (проверка 28 ноя, #89): немецкая форма - «bären».
+  { k:'bear',         terms:'медвед ведмід ведмед baer bären ours oso orso bear' },
   { k:'shark',        terms:'акул hai requin tiburon squalo shark' },
   { k:'dinosaur',     terms:'динозавр dinosaur dinosaurier dinosaure dinosaurio' },
   { k:'bird',         terms:'птиц птах vogel oiseau pajaro uccell ფრინველ bird' },
@@ -11293,6 +11294,8 @@ function _stem(word) {
 //   - кириллический термин из трёх букв - это само слово, и ему равна основа слова не длиннее семи букв;
 //   - грузинская основа может быть из двух букв («ომ» - война), письмо там суффиксное;
 //   - романские множественные: «cani» и «cane», «lupi» и «lupo» - одно слово без последней гласной.
+// «Horrorfilme» -> «horror», «Liebesfilme» -> «liebe» (связочное s снимается). Слово уже свёрнуто _fold.
+const _deFilm = w => { const m = /^([a-zß]{4,}?)s?(?:filmen|filme|films|film)$/.exec(w); return m ? m[1] : w; };
 // Английские слова, равные романской форме термина таблицы (сверено со словарём 29 ноя): gate - gato,
 // fare - faro, indies - india, francis и frances - france, villa - ville, circa - circo, lobe - lobo.
 const _ROM_NOT = new Set(['gate', 'gates', 'fare', 'fares', 'indie', 'indies', 'francis', 'frances', 'villa', 'villas',
@@ -11365,11 +11368,11 @@ const _COUNTRIES = [
   { c:'JP', terms:'киото kyoto осак osaka япони japan tokyo токийск токио японск japanese japonais giapponese japanisch japones японськ японі იაპონურ იაპონი' },
   // южная_корея: голое "южная" делало Корею из "Южной Африки" (проверка кода 9 окт, #89).
   { c:'KR', terms:'корея кореи корее южнокорейск южная_корея корейц korea seoul сеул корейск korean coreen coreano koreanisch корейськ კორეულ კორე' },
-  { c:'CN,HK,TW', terms:'китай китайц china hongkong гонконг китайск гонконгск chinese hongkong cinese chinois chinesisch hongkongaise китайськ гонконгськ ჩინურ ჩინეთ' },
+  { c:'CN,HK,TW', terms:'китай китайц china hongkong гонконг китайск гонконгск chinese hongkong hong_kong cinese chinois chinesisch hongkongaise китайськ гонконгськ ჩინურ ჩინეთ' },
   { c:'DE', terms:'мюнхен munich германи germany berlin берлин немецк германск german deutsch allemand tedesco aleman deutschland німецьк німеччин გერმანულ გერმანი' },
   { c:'ES', terms:'барселон barcelona испани spain madrid мадрид испанск spanish espanol español espagnol spagnolo spanisch іспанськ іспані ესპანურ ესპანეთ' },
   { c:'GB', terms:'эдинбург edinburgh англи britain england london лондон британск английск british english britannique britannico britisch британськ англійськ англі ბრიტანულ ინგლისურ ინგლის' },
-  { c:'US', terms:'лосандж losangeles чикаго chicago америк usa hollywood голливуд newyork ньюйорк американск american americain americano amerikanisch американськ ამერიკულ ამერიკ ჰოლივუდ' },
+  { c:'US', terms:'лосандж losangeles чикаго chicago америк usa hollywood голливуд newyork new_york los_angeles ньюйорк американск american americain americano amerikanisch американськ ამერიკულ ამერიკ ჰოლივუდ' },
   { c:'SU,RU', terms:'росси ссср russia moscow москв советск русск российск soviet russian russe russo russisch sowjetisch sovietico радянськ російськ росі საბჭოთა რუსულ რუსეთ' },
   { c:'IN', terms:'индия индийц india индийск болливуд indian bollywood indien indiano indisch індійськ =індія =індії ინდურ ინდოეთ ბოლივუდ' },
   { c:'IR', terms:'иране иранск iran tehran тегеран иранск персидск iranian persian iranien iraniano iranisch іранськ ირანულ ირან' },
@@ -11384,7 +11387,7 @@ const _COUNTRIES = [
   { c:'TR', terms:'турци turkey istanbul стамбул турецк turkish turc turco turkisch türkisch turchia турецьк თურქულ' },
   { c:'GE', terms:'грузи georgia tbilisi тбилиси грузинск georgian georgien georgiano georgisch грузинськ ქართულ საქართველო' },
   { c:'UA', terms:'украин ukraine kyiv киеве украинск ukrainian ukrainien ucraino ukrainisch ucraniano українськ უკრაინულ' },
-  { c:'AR,CL,CO,PE', terms:'латиноамериканск latinamerican latino' },
+  { c:'AR,CL,CO,PE', terms:'латиноамериканск latinamerican latino latin_american south_american latino_americain latino_americano america_latina latinoamericano sudamericano' },
   { c:'FI,NO,SE,DK,IS', terms:'скандинавск nordic scandinavian scandinave scandinavo skandinavisch' },
 ];
 
@@ -11446,13 +11449,15 @@ const _DECADES = [
   { y:1970, t:'семидесятых семидесятые 70х 70е 70ые 70ых 1970х 1970е seventies siebziger annees70 anni70 los70 anos70 70იან 70ті 70тих' },
   { y:1980, t:'восьмидесятых восьмидесятые 80х 80е 80ые 80ых 1980х 1980е eighties achtziger annees80 anni80 los80 anos80 80იან 80ті 80тих' },
   { y:1990, t:'девяностых девяностые 90х 90е 90ые 90ых 1990х 1990е nineties neunziger annees90 anni90 los90 anos90 90იან 90ті 90тих' },
-  { y:2000, t:'нулевых нулевые двухтысячных 00х 00е 00ые 00ых 2000х 2000е noughties zweitausender 00ті 00тих' },
-  { y:2010, t:'десятых 10х 10е 10ые 10ых 2010х 2010е 10ті 10тих' },
+  // «anni 2000», «los años 2010», «2000-იანები» (проверка 28 ноя, #91): романских и грузинских форм
+  // полного года не было, и десятилетие читалось как один год.
+  { y:2000, t:'нулевых нулевые двухтысячных 00х 00е 00ые 00ых 2000х 2000е noughties zweitausender 00ті 00тих annees2000 anni2000 los2000 anos2000 2000იან' },
+  { y:2010, t:'десятых 10х 10е 10ые 10ых 2010х 2010е 10ті 10тих annees2010 anni2010 los2010 anos2010 2010იან' },
   // Строки на 2020-е не было вообще: "кино 2020х" отдавало 1920-е, потому что "20х" из
   // строки 1920-х находится подстрокой внутри "2020х". Теперь выигрывает длинный ключ,
   // но выигрывать было нечему - самой строки не существовало.
   // «двадцатые» словом отданы 1920-м выше и там остаются: здесь только цифровые маркеры.
-  { y:2020, t:'2020х 2020е 2020ые 2020ых twenties2020 20ті 20тих' },
+  { y:2020, t:'2020х 2020е 2020ые 2020ых twenties2020 20ті 20тих annees2020 anni2020 los2020 anos2020 2020იან' },
 ];
 
 // The plain forms with a Latin s - 70s, 1990s. Kept apart from the table because they are a
@@ -11549,7 +11554,7 @@ function _yearFrom(flatQ, rawQ) {
 const _YEAR_SIDE = {
   after: 'after post после позже після апрес apres despues dopo nach',
   since: 'since с со від з depuis desde seit ab dal dai',
-  before: 'before pre до раньше перед avant antes vor',
+  before: 'before pre до раньше перед avant antes vor prima',
   until: 'until till по hasta bis fino jusqu',
   range: 'between from to through thru между між zwischen entre tra fra al au',
 };
@@ -11584,7 +11589,10 @@ function _yearSideFrom(rawQ, y) {
   if (at < 0) return null;
   if (/მდე$/.test(toks[at]) || /მდე$/.test(toks[at + 1] || '')) return 'before';
   if ([toks[at + 1], toks[at + 2]].includes('შემდეგ')) return 'after';
-  const glue = new Set(['de', 'del', 'the', 'of', 'года', 'году', 'г', 'року', 'year', 'l', 'dell']);
+  // «2015-დან» - с такого-то года; «dopo il 2000», «fino al 2000», «jusqu'en 2000» (проверка 28 ноя, #92):
+  // итальянский ставит артикль перед годом, французское «en» после «jusqu», «prima» не было.
+  if (/დან$/.test(toks[at]) || /^დან$/.test(toks[at + 1] || '')) return 'since';
+  const glue = new Set(['de', 'del', 'the', 'of', 'года', 'году', 'г', 'року', 'year', 'l', 'dell', 'il', 'al', 'en', 'lo']);
   const prev = toks[at - 1] && glue.has(toks[at - 1]) ? toks[at - 2] : toks[at - 1];
   if (!prev) return null;
   for (const side of ['after', 'since', 'before', 'until'])
@@ -11599,7 +11607,7 @@ const _QSTOP = ('про про about with films film movie movies кино фи�
   'el los las con y e por sobre para pelicula peliculas ' +
   'di il lo gli un una su per film sul ' +
   // 29 ноя, #86: немецкое «noch» стеммер сводил с «noche» (ночь).
-  'noch ich ' +
+  'noch ich del al dell della en ' +
   'та і з на що який яка які ' +
   // 11 окт: «фільми про котів», «Filme über Katzen», «film sui gatti», «películas de gatos».
   'ფილმი ფილმები ფილმებ კინო სერიალ იანების იანები იანებში იანი сюжет кіно фільм фільми фільмів über uber sui sul sugli sulle película películas années anni años anos ' +
@@ -11875,15 +11883,17 @@ function _splitQuery(q) {
     words.forEach((w0, k) => {
       const w = _fold(w0), at = _wordIx[k];
       if (_phraseWords.has(w) || _negBusy.has(at) || _nameBusy.has(at) || _negLink.has(at)) return;
+      // «que sea divertido» - «sea» тут глагол, а не море (#89).
+      if ((w === 'sea' || w === 'sean') && allWords[at - 1] === 'que') return;
+      const _hitW = x => exact.includes(x) || stems.some(st => _pfxHit(x, st) || (st.length < 4 && x === st) || _stemEq(x, _stem(x), st));
+      // Немецкое составное с хвостом «film» («Horrorfilme», «Kriegsfilm») читается ещё и по первой
+      // части, если целиком не нашлось (проверка 28 ноя, #95).
+      const wc = _deFilm(w), _hitAny = () => _hitW(w) || (wc !== w && _hitW(wc));
       // Под отрицанием слово ничего своего не включает, а запоминается для разбора ниже.
       if (_negPre.has(at)) {
-        const ws0 = _stem(w);
-        if (exact.includes(w) || stems.some(st => _pfxHit(w, st) || (st.length < 4 && w === st) || _stemEq(w, ws0, st)))
-          _negHits.push({ at, n: 1, tbl, row });
+        if (_hitAny()) _negHits.push({ at, n: 1, tbl, row });
         return;
       }
-      if (exact.includes(w)) { matchedWords.add(w0); if (!_kindOf.has(w)) _kindOf.set(w, kind); _mark(row, w); found = true; return; }
-      const ws = _stem(w);
       // Две мерки, и они ловят разное. Стеммер сводит формы ОДНОГО слова: тихой и тихий,
       // любви и любовь, коты и кошки. Приставка перекрывает границу между частями речи,
       // где стеммер бессилен: фантастика и фантастические расходятся по правилам языка,
@@ -11892,7 +11902,7 @@ function _splitQuery(q) {
       // обрубками - "воен", "учён", "осен", - а обрубок, пропущенный через стеммер, даёт
       // мусор: "воен" превращается в "во" и ловит воду, воздух и вокзал. Четыре символа с
       // обеих сторон: и у слова из запроса, и у термина после нормализации.
-      if (stems.some(st => _pfxHit(w, st) || (st.length < 4 && w === st) || _stemEq(w, ws, st)))
+      if (_hitAny())
         { matchedWords.add(w0); if (!_kindOf.has(w)) _kindOf.set(w, kind); _mark(row, w); found = true; }
     });
     return found;
