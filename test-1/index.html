@@ -3306,7 +3306,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.31-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.32-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -11885,7 +11885,10 @@ function _splitQuery(q) {
       if (_phraseWords.has(w) || _negBusy.has(at) || _nameBusy.has(at) || _negLink.has(at)) return;
       // «que sea divertido» - «sea» тут глагол, а не море (#89).
       if ((w === 'sea' || w === 'sean') && allWords[at - 1] === 'que') return;
-      const _hitW = x => exact.includes(x) || stems.some(st => _pfxHit(x, st) || (st.length < 4 && x === st) || _stemEq(x, _stem(x), st));
+      // Грузинская точная форма («=ვამპირები») совпадает и по основе (проверка 28 ноя, #93): «ფილმები
+      // ვამპირებზე» - обычный падеж, а точный путь его не видел.
+      const _kaEx = x => /[\u10a0-\u10ff]/.test(x) && exact.some(e => /[\u10a0-\u10ff]/.test(e) && _stemKa(e).length >= 3 && _stemKa(e) === _stemKa(x));
+      const _hitW = x => exact.includes(x) || _kaEx(x) || stems.some(st => _pfxHit(x, st) || (st.length < 4 && x === st) || _stemEq(x, _stem(x), st));
       // Немецкое составное с хвостом «film» («Horrorfilme», «Kriegsfilm») читается ещё и по первой
       // части, если целиком не нашлось (проверка 28 ноя, #95).
       const wc = _deFilm(w), _hitAny = () => _hitW(w) || (wc !== w && _hitW(wc));
@@ -12227,6 +12230,9 @@ const _CASE_SUBS = [
   ['ы', 'а'], ['ои', 'а'], ['еи', 'а'], ['у', 'а'], ['е', 'а'],// Копполы -> Коппола
   ['а', ''], ['я', ''], ['и', ''], ['ы', ''], ['у', ''], ['ю', ''], ['е', ''],
   ['ои', ''], ['еи', ''], ['ым', ''], ['им', ''], ['ом', ''], ['ем', ''], ['ах', ''], ['ям', ''],
+  // Украинский женский и грузинский родительный (проверка 28 ноя, #94): «кіри муратової», «ოთარ
+  // იოსელიანის», «თენგიზ აბულაძის», «ელდარ შენგელაიას» мимо карты, где 11 441 грузинский ключ.
+  ['оі', 'а'], ['и', 'а'], ['ის', 'ი'], ['ის', 'ე'], ['ის', ''], ['ს', ''],
 ];
 // minStem РАЗНЫЙ ДЛЯ ПАРЫ И ДЛЯ ОДИНОЧНОГО СЛОВА, и это не вкусовщина.
 // "софии копполы" усеклось до "софи" - а "софи" оказался отдельным ключом другого
@@ -13086,7 +13092,10 @@ async function _constraintsFor(q) {
   // и человека, а «Понято» их показывало: «советское немое кино» искало США 1912-1929. Теперь у
   // родового слова (gen) названное заменяет страну и годы строки, а у нуара жанр «криминал» держит
   // манеру, когда страна или годы уже не её.
-  if (_mvGen && (countries.length || decade || year || c.person)) {
+  // Манера без своей страны («медленное кино», «сюрреализм») тоже уступает названному (проверка 28 ноя,
+  // #99): страна и год выбрасывались, а «Понято» показывало их прочитанными.
+  const _mvManner = !!(c.movement && !c.movement.gen && !c.movement.c);
+  if ((_mvGen || _mvManner) && (countries.length || decade || year || c.person)) {
     const mv = { ...c.movement, over: true };
     if (countries.length) mv.c = countries[0].c;
     else if (c.person) mv.c = '';
@@ -13108,9 +13117,12 @@ async function _constraintsFor(q) {
   // Только когда больше спросить не о чем: "медленное кино про космос" ищет космос в этих годах.
   // Оценочное слово («недооценённое», «блокбастеры») полку не зовёт (#97), как у предметов: полка знает
   // только знаменитое медленное кино, а «Понято» показывало слово прочитанным. Ответит план с порогами.
-  if (c.movement && c.movement.shelf && !subjects.length && !subject && !c.quality) {
+  // Названная страна полку не зовёт (#99): у фильмов полки нет страны, и ответит план с ней. Названный
+  // год со стороной полка теперь учитывает так же, как десятилетие: «медленное кино после 2010».
+  const _shelfYears = (() => { const w = _yearWindow({ decade, year, yearSide, yearTo }); return w ? [w[0] ?? 0, w[1] ?? 9999] : null; })();
+  if (c.movement && c.movement.shelf && !subjects.length && !subject && !c.quality && !countries.length) {
     const shelf = await _curatedSubject(c.movement.shelf, await _tasteIndex(), c.genreIds,
-                                        decade ? [decade, decade + 9] : null, c.notGenreIds);
+                                        _shelfYears, c.notGenreIds);
     if (shelf && shelf.length >= 3) { c.curated = shelf.map(x => ({ ...x, why: x.why || null })); c.matched = true; return c; }
   }
 
@@ -13134,7 +13146,8 @@ async function _constraintsFor(q) {
     // по теме, который их учитывает. Годы полка знает сама и фильтрует по ним.
     // Оценочные слова (шедевр, недооценённое, блокбастер - с 11 окт) полке так же неизвестны:
     // «недооценённое мрачное» отдавало ту же полку знаменитого мрачного кино.
-    const _pinned = c.person || c.country || c.movement || c.recent || c.quality;
+    // «ожидаемые» - тоже условие, полка давно вышедших на него не отвечает (проверка 28 ноя, #100).
+    const _pinned = c.person || c.country || c.movement || c.recent || c.quality || c.future || c.upcoming;
     // Сторона года - и на полке (#91): «после 2000» - с 2001 по сегодня, а не один 2000-й.
     const _yw = _yearWindow(c);
     const _years = _yw ? [_yw[0] ?? 0, _yw[1] ?? 9999] : null;
@@ -13450,6 +13463,7 @@ async function _personFilms(c) {
   if (!best.size) return null;
 
   const want = new Set((c.genreIds || []).map(String));
+  const _todayISO = new Date().toISOString().slice(0, 10);
   const docAsked = want.has('99');
   const out = [...best.values()].filter(({ film, rank }) => {
     const g = (film.genre_ids || []).map(String);
@@ -13459,7 +13473,10 @@ async function _personFilms(c) {
     // Фильтр по одному жанру выбрасывал Grizzly Man у Херцога, «Сборщиков и сборщицу» у
     // Варды и почти всего Майкла Мура (проверка кода 9 окт, #107).
     if (!docAsked && g.includes('99') && rank < 3) return false;
-    if ((film.vote_count || 0) < 20) return false;
+    // «Ожидаемые фильмы нолана» (#100): только то, что ещё не вышло, и без порога голосов - у
+    // невышедшего их нет.
+    if (c.future || c.upcoming) { if (!film.release_date || film.release_date <= _todayISO) return false; }
+    else if ((film.vote_count || 0) < 20) return false;
     // ЖАНРЫ ЗДЕСЬ ЧЕРЕЗ ИЛИ, ДАЖЕ ЕСЛИ ИХ НАЗВАЛИ ДВА.
     // В общем поиске два названных жанра пересекаются, и это верно: база огромна.
     // Но здесь уже выбрана фильмография одного человека - он и есть главное
@@ -13471,7 +13488,9 @@ async function _personFilms(c) {
     const y = Number((film.release_date || '').slice(0, 4));
     // Названный год - такое же условие, как десятилетие; молча его терять нельзя (#107). И со
     // своей стороной: «nolan after 2010» отдавало только Inception (обзор 9 нояб, #91).
-    const yw = _yearWindow(c);
+    // Годы родового движения с человеком («нуар хичкок 50-х», «немое кино хичкок») лежат в c.movement.y,
+    // а c.year и c.decade обнулены (проверка 28 ноя, #101).
+    const yw = _yearWindow(c) || (c.movement && Array.isArray(c.movement.y) ? c.movement.y : null);
     if (yw && (!y || (yw[0] != null && y < yw[0]) || (yw[1] != null && y > yw[1]))) return false;
     // Оценочное слово - то же условие, что в плане discover (_planQuery), по тем же числам:
     // «недооценённые фильмы Спилберга» отдавали его самые высокооценённые (#91).
