@@ -3305,7 +3305,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.28-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.29-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -7085,14 +7085,27 @@ function _watchlistPayload(entry) {
 // ждать миграции: такая запись повторяется без даты, и до перезагрузки дата больше не шлётся.
 let _noWatchedAt = false;
 const _todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+// ПАЧКА С РАЗНЫМИ КЛЮЧАМИ (проверка 28 ноя, #15). PostgREST принимает массив без параметра columns,
+// только если ключи у всех строк одинаковые, иначе 400 «All object keys must match». У просмотренной
+// строки есть watched_at, у других нет, created_at - только при addedAt: каждая смешанная пачка
+// восстановления падала и шла по одной строке, 1400 запросов вместо 14. supabase-js подставляет columns
+// сам, sbFetch - нет. С columns недостающее поле получает значение по умолчанию.
+function _withColumns(path, opts) {
+  if (!opts || opts.method !== 'POST' || !opts.body) return path;
+  let b; try { b = JSON.parse(opts.body); } catch (e) { return path; }
+  if (!Array.isArray(b) || b.length < 2) return path;
+  const cols = [...new Set(b.flatMap(x => (x && typeof x === 'object') ? Object.keys(x) : []))];
+  return cols.length ? path + (path.includes('?') ? '&' : '?') + 'columns=' + cols.join(',') : path;
+}
 async function _wlWrite(path, opts) {
-  try { return await sbFetch(path, opts); }
+  try { return await sbFetch(_withColumns(path, opts), opts); }
   catch (e) {
     if (!/watched_at/.test(String(e && e.message)) || !opts.body || !opts.body.includes('watched_at')) throw e;
     _noWatchedAt = true;
     const strip = o => { if (o && typeof o === 'object') delete o.watched_at; return o; };
     const body = JSON.parse(opts.body);
-    return await sbFetch(path, { ...opts, body: JSON.stringify(Array.isArray(body) ? body.map(strip) : strip(body)) });
+    const o2 = { ...opts, body: JSON.stringify(Array.isArray(body) ? body.map(strip) : strip(body)) };
+    return await sbFetch(_withColumns(path, o2), o2);
   }
 }
 // Обе записи возвращают затронутые строки (return=representation), а не только отсутствие ошибки.
@@ -14013,7 +14026,11 @@ async function respondFriendRequest(fid, status) {
   if (_respondingFriend.has(fid)) return;
   _respondingFriend.add(fid);
   try {
-    const { error } = await sbClient.from("friendships").update({ status }).eq("id", fid);
+    // Отказ удаляет заявку, а не ставит 'declined' (#33): такая строка запирала дружбу в обе стороны.
+    // Повторная заявка остаётся возможной, остановить человека может только блокировка.
+    const { error } = status === "accepted"
+      ? await sbClient.from("friendships").update({ status }).eq("id", fid)
+      : await sbClient.from("friendships").delete().eq("id", fid);
     if (error) throw new Error(error.message);
     if (status === "accepted") {
       const f = _friendRequestsCache.find(r => r.id === fid);
@@ -15321,10 +15338,16 @@ async function checkPendingFriendInvite() {
     // от Анны, а «Отправить» ничего не делало и молчало (обзор 9 нояб, #38). uuid проверяется
     // до того, как попасть в фильтр запроса: он пришёл из адреса.
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(inviterId)) { await _clearInviteMeta(); return; }
-    const { data: rel } = await sbClient.from('friendships').select('status')
+    const { data: rel0 } = await sbClient.from('friendships').select('id,status')
       .or(`and(user_id.eq.${currentUser.id},friend_id.eq.${inviterId}),and(user_id.eq.${inviterId},friend_id.eq.${currentUser.id})`)
-      .limit(1);
-    if (rel && rel.length) { await _clearInviteMeta(); return; }
+      .limit(5);
+    // Отклонённая когда-то заявка не запирает дружбу навсегда (проверка 28 ноя, #33): строка со
+    // status 'declined' нигде не видна и не удаляется из приложения, а любая строка значила «связь уже
+    // есть». Такую строку снимаем (удалять может любая сторона), и приглашение идёт как новое.
+    const _old = (rel0 || []).filter(r => r.status === 'declined');
+    for (const r of _old) { try { await sbClient.from('friendships').delete().eq('id', r.id); } catch (e) {} }
+    const rel = (rel0 || []).filter(r => r.status !== 'declined');
+    if (rel.length) { await _clearInviteMeta(); return; }
     let inviterName = '';
     try {
       const { data: pr } = await sbClient.from('profiles').select('display_name').eq('id', inviterId).maybeSingle();
@@ -17397,7 +17420,7 @@ async function applyBackupData(rows, onProgress, opts = {}) {
   // фильтра: строки участников общих списков сопоставлялись с входящим фильмом, и импорт
   // правил чужую строку (статус, оценку, дату) вместо того, чтобы завести свою; а после
   // тысячной строки сверка слепла, и повторный импорт вставлял дубли.
-  const existing = await _fetchAllMyRows('id,imdb_id,status,list_id', 'created_at.asc,id.asc');
+  const existing = await _fetchAllMyRows('id,imdb_id,status,list_id,media_type', 'created_at.asc,id.asc');
   // СВЕРКА ПО МЕСТУ, А НЕ ТОЛЬКО ПО СТАТУСУ. Ключ был "imdb_id|status", а один фильм лежит в
   // нескольких строках с одним статусом: в «Моём списке» и в «Хэллоуине». Map оставлял одну, и
   // обе строки файла патчили одну запись: комментарий «на 31 октября» стирался значением личной
@@ -17417,8 +17440,12 @@ async function applyBackupData(rows, onProgress, opts = {}) {
   // каждый ярус берёт только ещё свободные строки базы. Раньше строка файла сразу брала лучшее
   // из своего ведра, даже занятое, и от порядка строк зависело, чей комментарий куда ляжет.
   const _place = v => v || '';
-  const byFilm = new Map();         // "imdb_id" → мои строки фильма, по created_at
-  (existing || []).forEach(x => { const k = String(x.imdb_id); const a = byFilm.get(k); if (a) a.push(x); else byFilm.set(k, [x]); });
+  // Ключ - номер И тип (проверка 28 ноя, #24): у TMDB номера фильмов и сериалов независимы, и строка
+  // сериала из копии патчила фильм с тем же номером, а сам сериал не возвращался.
+  const _kindKey = (id, mt) => (mt === 'tv' ? 'tv:' : 'movie:') + String(id);
+  // Тип в копии не записан (старый файл) - строка считается фильмом, но совпадает и с сериалом этого номера.
+  const byFilm = new Map();         // "тип:imdb_id" → мои строки фильма, по created_at
+  (existing || []).forEach(x => { const k = _kindKey(x.imdb_id, x.media_type); const a = byFilm.get(k); if (a) a.push(x); else byFilm.set(k, [x]); });
   let added = 0, updated = 0, skipped = 0, failed = 0;
   const _updatedIds = new Set();
   const items = [];
@@ -17426,7 +17453,7 @@ async function applyBackupData(rows, onProgress, opts = {}) {
     if (!r.imdb_id || !r.title) { skipped++; continue; }
     const places = Array.isArray(r.list_places) ? r.list_places.map(_place)
                  : r.list_id !== undefined ? [_place(r.list_id)] : null;
-    items.push({ r, st: r.status || "watched", places, film: byFilm.get(String(r.imdb_id)) || [], match: null, move: undefined, skip: false });
+    items.push({ r, st: r.status || "watched", places, film: byFilm.get(_kindKey(r.imdb_id, r.media_type)) || (r.type_known === false ? (byFilm.get(_kindKey(r.imdb_id, 'tv')) || []) : []), match: null, move: undefined, skip: false });
   }
   const movedTo = new Map();        // id строки базы → место, куда её перенесёт этот импорт
   const placeOf = x => movedTo.has(x.id) ? movedTo.get(x.id) : _place(x.list_id);
@@ -17553,13 +17580,13 @@ async function applyBackupData(rows, onProgress, opts = {}) {
   // было (иначе они ушли бы в toUpdate), так что найденная - записана этой пачкой. Не удалось
   // даже спросить - пачка считается несохранённой, вслепую не вставляем: повторный запуск файла
   // увидит то, что записалось, и не задвоит. Проверка кода 9 окт, #41.
-  const _entryKey = e => `${e.tmdbID}|${e.status}|${_place(e.listId)}`;
+  const _entryKey = e => `${e.mediaType === 'tv' ? 'tv' : 'movie'}|${e.tmdbID}|${e.status}|${_place(e.listId)}`;
   const _landedKeys = async (chunk) => {
     const ids = [...new Set(chunk.map(e => String(e.tmdbID)))];
     const inList = ids.map(v => encodeURIComponent('"' + v.replace(/["\\]/g, '\\$&') + '"')).join(',');
     try {
-      const got = await sbFetch(`watchlist?user_id=eq.${currentUser.id}&imdb_id=in.(${inList})&select=imdb_id,status,list_id`);
-      return new Set((got || []).map(x => `${x.imdb_id}|${x.status}|${_place(x.list_id)}`));
+      const got = await sbFetch(`watchlist?user_id=eq.${currentUser.id}&imdb_id=in.(${inList})&select=imdb_id,status,list_id,media_type`);
+      return new Set((got || []).map(x => `${x.media_type === 'tv' ? 'tv' : 'movie'}|${x.imdb_id}|${x.status}|${_place(x.list_id)}`));
     } catch (e) { return null; }
   };
 
