@@ -2312,6 +2312,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
 .maps-head { display: flex; align-items: flex-start; gap: 8px; }
 .maps-x { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; margin: -8px -10px 0 auto;
           border: none; background: none; color: var(--muted); cursor: pointer; }
+.maps-back + .maps-back { margin-inline-start: 20px; }
 .maps-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; margin: -10px 0 2px; border: none; background: none;
              color: var(--primary); font: 500 13px var(--font-text); cursor: pointer; line-height: 1; }
 .maps-onmap { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; min-height: 44px; padding: 0 14px;
@@ -3305,7 +3306,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.29-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.30-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -9496,7 +9497,10 @@ async function openPerson(name, personId) {
     // One bad case is enough when the simpler rule has none.
     const SELF_ROLE = /^(self|himself|herself|themselves)\b|^self\s*[-\u2014\u2013]/i;
     const MENTION_JOBS = new Set(["Thanks","Special Thanks","In Memory Of","Dedication"]);
-    const CREATIVE_FIRST = ["Directing","Writing","Camera","Sound","Production","Editing","Art","Creator"];
+    // Костюмы и грим, VFX, свет и группа - тоже работа, а не «мелкие титры» (проверка 28 ноя, #66): у
+    // художника по костюмам была «Фильмография · 0» и все фильмы в последней группе.
+    const CREATIVE_FIRST = ["Directing","Writing","Camera","Sound","Production","Editing","Art","Creator",
+                            "Costume & Make-Up","Visual Effects","Lighting","Crew"];
 
     // A person can hold several credits on one film, and only one row should appear. Taking
     // the FIRST one is what a plain `seen` set does, and it is wrong: TMDB returns Greta
@@ -9504,7 +9508,8 @@ async function openPerson(name, personId) {
     // out with no Directing group at all - three films she directed filed under Producer
     // and Writer. Rank the roles and keep the most significant.
     const ROLE_RANK = { Directing: 6, Creator: 5, Writing: 4, Camera: 4, Sound: 4, Editing: 3,
-                        Art: 3, Acting: 3, Production: 2, self: 1, mentions: 0 };
+                        Art: 3, Acting: 3, "Costume & Make-Up": 3, "Visual Effects": 3, Lighting: 2, Crew: 2,
+                        Production: 2, self: 1, mentions: 0 };
     const bucketOf = r => {
       if (MENTION_JOBS.has(r.job)) return "mentions";
       if (r.character !== undefined) return SELF_ROLE.test(String(r.character).trim()) ? "self" : "Acting";
@@ -9543,7 +9548,8 @@ async function openPerson(name, personId) {
     // 9 окт, #81; аудит 14 сен, пункт 22. Ключи, где английский совпадает, общие с _deptLabel.
     const GROUP_KEY = { Acting:"grp_acting", Directing:"dept_directing", Writing:"dept_writing", Camera:"grp_camera",
                         Sound:"grp_sound", Production:"dept_production", Editing:"dept_editing", Art:"grp_art",
-                        Creator:"dept_creator", self:"grp_self", mentions:"grp_mentions" };
+                        Creator:"dept_creator", "Costume & Make-Up":"dept_costume", "Visual Effects":"dept_vfx",
+                        Lighting:"dept_lighting", Crew:"dept_crew", self:"grp_self", mentions:"grp_mentions" };
 
     const works = kept.filter(r => !softLast.includes(r._bucket));
     const knownFor = works.slice(0,3).map(r=>r.title||r.name).join(", ");
@@ -13842,11 +13848,16 @@ let _listPickerMovie = null;
 let _listPickerStatus = null;
 let currentAddListId = null;
 
+// Имя - из профиля, когда он уже загружен (проверка 28 ноя, #54): копия имени в строке friendships и
+// invites не меняется, когда человек переименовался, и у друзей он навсегда оставался под старым
+// именем, а в общем списке - уже под новым. Профили этих людей и так грузятся ради аватаров.
+function _freshName(id, copy) { const p = id && _profileCache[id]; return (p && p.name) || copy || "?"; }
 function _friendInfo(f) {
   const isSender = f.user_id === currentUser.id;
+  const id = isSender ? f.friend_id : f.user_id;
   return {
-    id:   isSender ? f.friend_id : f.user_id,
-    name: isSender ? (f.friend_name || "?") : (f.user_name || "?"),
+    id,
+    name: _freshName(id, isSender ? f.friend_name : f.user_name),
     fid:  f.id
   };
 }
@@ -16082,7 +16093,7 @@ function _invPartner(inv) {
   const isSender = inv.from_user_id === currentUser.id;
   return {
     id:       isSender ? inv.to_user_id   : inv.from_user_id,
-    name:     isSender ? (inv.to_name   || "?") : (inv.from_name || "?"),
+    name:     _freshName(isSender ? inv.to_user_id : inv.from_user_id, isSender ? inv.to_name : inv.from_name),
     isSender
   };
 }
@@ -19544,6 +19555,9 @@ async function _mapsShow() {
   let ml;
   try { [ml] = await Promise.all([_loadMapLibre(), _loadMapsData()]); }
   catch (e) { _mapsSheet(`<div class="maps-hint">${escapeHtml(t('maps_failed'))}</div>`); return; }
+  // Повторный заход во время загрузки (проверка 28 ноя, #112): каждый ждал своё и строил ещё одну
+  // карту в тот же контейнер. Первая построенная - единственная.
+  if (_map) { _map.resize(); return; }
   // Карта меняет высоту, когда открывается карточка места: MapLibre сам этого не видит.
   if ('ResizeObserver' in window && !box._ro) { box._ro = new ResizeObserver(() => { if (_map) _map.resize(); }); box._ro.observe(box); }
   const map = _map = new ml.Map({ container: box, style: MAPS_STYLE, center: [10, 30], zoom: 1.3,
@@ -19698,7 +19712,9 @@ function _mapsIdle() {
       ${w ? `<span class="maps-badge">${escapeHtml(t('maps_per_wiki'))}</span>` : ''}</div>`;
     const backFilm = _mapsFilmFrom && _mapsFilmFrom.key === key
       ? `<button class="maps-back" onclick="_mapsBackToFilm()">${icon('arrow-left', 14)} ${escapeHtml(t('maps_back_film'))}</button>` : '';
-    _mapsSheet(`${backFilm || _mapsBackHTML()}<div class="maps-head"><div class="maps-place" style="cursor:pointer" onclick="openDetail('${escapeJsAttr(key.slice(1))}','${type}')">
+    // Обе дороги назад, а не одна из них (проверка 28 ноя, #110): место из пути назад пряталось за
+    // «Назад к фильму», и до Лиссабона, откуда пришли, было не добраться одним нажатием.
+    _mapsSheet(`${backFilm}${_mapsBackHTML()}<div class="maps-head"><div class="maps-place" style="cursor:pointer" onclick="openDetail('${escapeJsAttr(key.slice(1))}','${type}')">
         <div class="maps-place-n">${escapeHtml(v[3])}</div>
         <div class="maps-place-m">${v[4] ? escapeHtml(String(v[4])) : ''}</div></div>
         <button class="maps-x" onclick="_mapsPush();_mapsShowAll()" aria-label="${escapeHtml(t('maps_all'))}">${icon('x', 18)}</button></div>
@@ -20093,6 +20109,8 @@ function _mapsOpenFilm(key) {
 function _mapsBackToFilm() {
   const f = _mapsFilmFrom; if (!f) return;
   _mapsFilmFrom = null;
+  // Кнопка, которая уже не работает, не остаётся на листе (#111): лист перерисовывается без неё.
+  try { _mapsIdle(); } catch (e) {}
   if (f.tab !== 'maps') switchTab(f.tab);
   openDetail(f.key.slice(1), f.key[0] === 't' ? 'tv' : 'movie');
 }
