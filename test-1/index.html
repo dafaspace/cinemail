@@ -3306,7 +3306,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.32-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.33-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -8825,16 +8825,19 @@ let _currentModal = null;    // current state: {type:'detail',id,mediaType} or {
 // каждом скрытии окна, чтобы ответ закрытого экрана не дописывался в скрытый.
 let _detailGen = 0, _personGen = 0;
 
+// Шаг назад возвращает и прокрутку (проверка 28 ноя, #68): карточка перерисовывалась с самого верха,
+// и место в списке актёров или в длинной фильмографии терялось.
+function _modalScrollOf(id) { const o = document.getElementById(id), m = o && o.querySelector('.modal'); return { m: m ? m.scrollTop : 0, o: o ? o.scrollTop : 0 }; }
 function _transitionToPerson(name) {
   // From detail → person: push current detail to stack, hide detail, open person
-  if (_currentModal) _modalStack.push(_currentModal);
+  if (_currentModal) _modalStack.push({ ..._currentModal, scroll: _modalScrollOf('detail-overlay') });
   document.getElementById("detail-overlay").style.display = "none";
   _detailGen++;
   openPerson(name);
 }
 function _transitionToDetail(id, type) {
   // From person → detail: push current person to stack, hide person, open detail
-  if (_currentModal) _modalStack.push(_currentModal);
+  if (_currentModal) _modalStack.push({ ..._currentModal, scroll: _modalScrollOf('person-overlay') });
   document.getElementById("person-overlay").style.display = "none";
   _personGen++;
   openDetail(id, type);
@@ -8847,10 +8850,17 @@ function navModalBack() {
   _currentModal = null;
   if (_modalStack.length === 0) return;
   const prev = _modalStack.pop();
-  if (prev.type === 'detail') openDetail(prev.id, prev.mediaType);
+  let shown = null;
+  if (prev.type === 'detail') shown = openDetail(prev.id, prev.mediaType);
   // С номером, а не по имени: без него возврат шёл через /search/person и results[0], и у тёзок
   // открывалась фильмография самого популярного под тем же заголовком (проверка кода 9 окт, #76).
-  else if (prev.type === 'person') openPerson(prev.name, prev.personId);
+  else if (prev.type === 'person') shown = openPerson(prev.name, prev.personId);
+  if (prev.scroll) Promise.resolve(shown).then(() => {
+    const id = prev.type === 'detail' ? 'detail-overlay' : 'person-overlay';
+    const o = document.getElementById(id), m = o && o.querySelector('.modal');
+    if (!o || o.style.display === 'none') return;   // за время загрузки ушли дальше
+    requestAnimationFrame(() => { if (m) m.scrollTop = prev.scroll.m; o.scrollTop = prev.scroll.o; });
+  }).catch(() => {});
 }
 function _clearModalStack() { _modalStack = []; _currentModal = null; }
 
@@ -18559,7 +18569,9 @@ async function _saveOrShareBlob(blob, filename, mimeType) {
   const a = document.createElement('a');
   a.href = url; a.download = filename;
   document.body.appendChild(a); a.click();
-  document.body.removeChild(a); URL.revokeObjectURL(url);
+  // Отзыв адреса сразу после click срывал загрузку в Safari (проверка 28 ноя, #28): браузер начинает
+  // читать blob позже, чем отработал click. Минута - с запасом на медленный диск.
+  document.body.removeChild(a); setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 60000);
   return false;
 }
 
