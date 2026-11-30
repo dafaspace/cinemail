@@ -3306,7 +3306,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.34-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.35-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -6619,7 +6619,7 @@ function _resetAccountState(prevUid, { wipeLocal = false } = {}) {
     if (typeof _map !== 'undefined' && _map) _mapsShowAll();
   } catch (e) {}
   _tasteCache = null; _lastSeeds = [];
-  _srchGen++; _srch = null; _picksRemaining = null; _picksSpent.clear();
+  _srchGen++; _srch = null; _srchChipsC = null; _picksRemaining = null; _picksSpent.clear();
   // Пути назад принадлежат прежнему человеку: его последний запрос не показывается следующему.
   _srchLast = ''; _srchUndoNext = null; _mapsFilmFrom = null;
   try { const si = document.getElementById('search-input'); if (si) si.value = ''; } catch (e) {}
@@ -8203,7 +8203,13 @@ async function doSearch() {
     if (gen !== _srchGen) return;
 
     const tk = _titleKey(title);
-    const exact = tk ? titles.filter(m => _titleKey(m.Title) === tk || _titleKey(m.OrigTitle) === tk || _titleKey(m.EnTitle) === tk) : [];
+    // Название, которое само кончается числом (проверка 28 ноя, #75): «wonder woman 1984», «blade runner
+    // 2049» сравнивались только с обрезанным «wonder woman», и тёзка без числа побеждал. Полное совпадение
+    // идёт первым и заслоняет укороченное.
+    const tkFull = year ? _titleKey(title + ' ' + year) : '';
+    const _exOf = k => titles.filter(m => _titleKey(m.Title) === k || _titleKey(m.OrigTitle) === k || _titleKey(m.EnTitle) === k);
+    const exFull = tkFull ? _exOf(tkFull) : [];
+    const exact = exFull.length ? exFull : (tk ? _exOf(tk) : []);
     // Точное название, которое знает хоть кто-то: фильм "Horror" с двадцатью голосами не
     // должен заслонять хорроры.
     const strong = exact.filter(m => (m.votes || 0) >= 50).sort((a, b) => (b.votes || 0) - (a.votes || 0));
@@ -8267,7 +8273,7 @@ async function doSearch() {
     // фильма. Но «scary movie» бывает и просьбой о страшном кино, поэтому подборка не пропадает, а
     // ждёт строкой под «Похожее на»: одно нажатие, и только если человек его сделал.
     // «Amélie 2001» - тоже название: год при нём только уточняет, какой из фильмов (19 окт).
-    const fullTitle = strong.length > 0 && !!c && (_titleKey(raw) === tk
+    const fullTitle = strong.length > 0 && !!c && (_titleKey(raw) === tk || exFull.length > 0
       || (!!year && strong.some(m => String(m.Year) === String(year))));
     const unreadWord = fullTitle && (c.restToks || []).length > 0;
     const gapWord = fullTitle && !unreadWord && (c.toks || []).some((tok, i) =>
@@ -8294,10 +8300,20 @@ async function doSearch() {
     // рядом стоят слова, которых не понял никто; «фильмы 2001» (без таких слов) остаётся подборкой.
     const _yearOnly = !!(c && c.year && (c.restToks || []).length && !(c.movement || c.person || c.country || c.curated
       || (c.genreIds || []).length || c.keyword || c.decade || c.quality || c.recent || (c.notGenreIds || []).length));
-    const picksRun = !wholeTitle && !nearTitle && !city && !_yearOnly && (wouldPick || (fullyRead && !famous && wouldPickBare));
+    // ОДНО СЛОВО ПОНЯТО, ОСТАЛЬНОЕ НЕТ, НАЗВАНИЕ НЕ НАЙДЕНО - СНАЧАЛА ОПЕЧАТКА (проверка 28 ноя, #73).
+    // «Wedding Crashrs»: wedding читалось темой, и подборка по одному слову списывалась, а «Возможно,
+    // имелось в виду» не звалось. Подсказка нашлась - подборки нет; не нашлась - подборка как раньше.
+    let _typoFix = null;
+    if (c && !strong.length && !nearTitle && !city && (c.restToks || []).length && (c.chips || []).length === 1) {
+      try { _typoFix = await _didYouMean(title || raw); } catch (e) { _typoFix = null; }
+      if (gen !== _srchGen) return;
+    }
+    const picksRun = !wholeTitle && !nearTitle && !city && !_yearOnly && !(_typoFix && _typoFix.length)
+      && (wouldPick || (fullyRead && !famous && wouldPickBare));
     // Известное название, а разбор понял слова: фильм сверху, подборка по словам - строкой.
     const offerPicks = !picksRun && !city && ((fullTitle && !unreadWord) || nearTitle) && wouldPickBare && (c.chips || []).length > 0;
     if (c) c.chips = (c.chips || []).slice().sort((a, b) => a.toks[0] - b.toks[0]);
+    _srchChipsC = c;   // крестики «Понято» работают и до заполнения _srch, и на «подборки кончились» (#76)
 
     // Точные совпадения названия - первыми, самое известное сверху: «fargo» это «Фарго» 1996
     // года, а не сериал и не «Tales of Wells Fargo» в порядке популярности TMDB.
@@ -8323,7 +8339,7 @@ async function doSearch() {
     if (_parseErr && !showTitles.length && !showPeople.length && !city) { el.innerHTML = _picksErrHTML(_parseErr); return; }
     if (!picksRun && !showTitles.length && !showPeople.length && !city) {
       // Пусто - сначала опечатка: «Spirited Awya» (проверка независимым планом, 19 окт).
-      const fix = await _didYouMean(title || raw);
+      const fix = _typoFix || await _didYouMean(title || raw);
       if (gen !== _srchGen) return;
       if (fix.length) {
         el.innerHTML = `<div class="srch-note" style="margin-top:4px">${escapeHtml(t('search_did_you_mean'))}</div>`
@@ -8489,15 +8505,26 @@ async function _didYouMean(q) {
   // получал «Interstellar» и сравнивал кириллицу с латиницей - сходство ноль (проверка test-1, 19 окт).
   const lang = /\p{Script=Georgian}/u.test(q) ? '&language=ka-GE'
     : /\p{Script=Cyrillic}/u.test(q) ? '&language=' + (_lang === 'uk' || /[іїєґ]/i.test(q) ? 'uk-UA' : 'ru-RU') : '';
-  const got = await Promise.all(tries.slice(0, 3).map(x =>
-    tmdbFetch(`/search/multi?query=${encodeURIComponent(x)}&include_adult=false${lang}`).catch(() => null)));
+  // Латиница в неанглийском интерфейсе (проверка 28 ноя, #81): «Das Schweigen der Lämer» сравнивалось только
+  // с английским и оригинальным названием. Пробы идут и на языке интерфейса: местное название - в title.
+  const _locLat = !lang && _lang && _lang !== 'en' ? '&language=' + _tmdbLang() : '';
+  const got = await Promise.all([
+    ...tries.slice(0, 3).map(x => tmdbFetch(`/search/multi?query=${encodeURIComponent(x)}&include_adult=false${lang}`).catch(() => null)),
+    ...(_locLat ? tries.slice(0, 2).map(x => tmdbFetch(`/search/multi?query=${encodeURIComponent(x)}&include_adult=false${_locLat}`).catch(() => null)) : []),
+  ]);
   const seen = new Set(), out = [];
+  // Названия одного фильма из всех проб вместе: английское, местное и оригинальное (#81).
+  const _allNames = new Map();
+  for (const r of got) for (const x of ((r && !r.error && r.results) || [])) {
+    const k = x.media_type + ':' + x.id, a = _allNames.get(k) || [];
+    a.push(x.title, x.name, x.original_title, x.original_name); _allNames.set(k, a);
+  }
   for (const r of got) for (const x of ((r && !r.error && r.results) || [])) {
     if (x.media_type !== 'movie' && x.media_type !== 'tv') continue;
     const k = x.media_type + ':' + x.id;
     if (seen.has(k)) continue;
     seen.add(k);
-    const names = [x.title, x.name, x.original_title, x.original_name].filter(Boolean);
+    const names = [...new Set((_allNames.get(k) || []).filter(Boolean))];
     // ОПЕЧАТКА В НАЧАЛЕ ИЗВЕСТНОГО НАЗВАНИЯ (Dafa, iPhone, 7 нояб): «вечеое сияние» предлагало
     // «Вечное сияние» 1989 года, но не «Вечное сияние чистого разума», потому что целиком длинное
     // название с набранным не похоже. У фильма, который знают все (от тысячи голосов), сравнивается
@@ -8669,9 +8696,11 @@ async function _searchMore() {
   if (btn) { btn.disabled = true; btn.textContent = t('searching'); }
   try {
     if (s.shown >= s.buf.length && !s.done && s.kind === 'q') {
-      s.press++;
-      const more = await _searchByQuery(s.q, s.press, s.c);
+      // Номер страницы растёт только после ответа (проверка 28 ноя, #80): сбой «Ещё» иначе пропускал
+      // страницу навсегда.
+      const more = await _searchByQuery(s.q, s.press + 1, s.c);
       if (s !== _srch) return;
+      s.press++;
       more.slice(0, 7).forEach(m => { m._enr = true; });
       more.forEach(m => { m._relaxed = m._strict ? [] : (s.c.relaxed || []).slice(); });
       const lib = _libraryKeys();
@@ -8755,8 +8784,11 @@ async function _searchLike(id, type, title) {
 // набрать заново (дизайн-ревью, 23 окт). Над новой выдачей - строка «Вернуть «слово»»: прежний
 // запрос целиком, и бесплатно - его подборка в этой сессии уже оплачена (_picksSpent).
 let _srchUndoNext = null;
+let _srchChipsC = null;
 function _searchDrop(k) {
-  const s = _srch, c = s && s.c;
+  // Строка «Понято» рисуется до того, как _runQueryPicks заполнит _srch, а на «подборки кончились» он так
+  // и остаётся пустым (проверка 28 ноя, #76): крестик молчал. Разбор берётся из последнего поиска.
+  const s = _srch, c = (s && s.c) || _srchChipsC;
   const ch = c && c.chips && c.chips[k];
   if (!ch) return;
   const inp = document.getElementById('search-input');
@@ -10338,7 +10370,8 @@ async function _tallyFromSeeds(seeds, pages = 2) {
           votes: 0, from: [], voteCount: c.vote_count || 0,
         });
         const t = tally.get(k);
-        t.votes++; t.from.push(s.title);
+        // С номером зерна (проверка 28 ноя, #78): по одному названию звёзды брались у тёзки или ремейка.
+        t.votes++; t.from.push(s.title); (t.fromIds = t.fromIds || []).push(String(s.tmdbID || s.id || ''));
       }
       if (got.length < 20) break;
     }
@@ -10389,21 +10422,23 @@ function _libKey(id, type) { return (type === 'tv' ? 'tv:' : '') + String(id); }
 // Перекличка называет ОЦЕНКУ, а не просто название. "Потому что тебе понравился
 // Олдбой" человек уже знает; "Олдбой, 5*" - это то, что он сам поставил, и оно
 // проверяемо. Оценка берётся из библиотеки, лишних обращений не стоит.
-function _filmWithStars(title) {
+function _filmWithStars(title, id) {
   // Своя просмотренная строка, а не первая с таким названием: в watchHistory лежат и строки
   // участников общих списков, и подпись «понравился X 5★» показывала чужие звёзды как твои
   // (проверка кода 9 окт, #102). Владелец проверяется так же, как в _libraryKeys.
   const uid = (typeof currentUser !== 'undefined' && currentUser && currentUser.id) || null;
-  const e = watchHistory.find(h => h.title === title && h.status === 'watched'
-                                && (!h.addedBy || !uid || h.addedBy === uid));
+  const mine = h => h.status === 'watched' && (!h.addedBy || !uid || h.addedBy === uid);
+  const e = (id && watchHistory.find(h => h.tmdbID === String(id) && mine(h)))
+         || watchHistory.find(h => h.title === title && mine(h));
   const st = e && Number(e.stars) || 0;
   return st ? `${title} ${st}\u2605` : title;
 }
 function _tallyWhy(c) {
-  const names = c.from.slice(0, 2).map(_filmWithStars).join(", ");
+  const ids = c.fromIds || [];
+  const names = c.from.slice(0, 2).map((x, i) => _filmWithStars(x, ids[i])).join(", ");
   return c.votes >= 2
     ? t('why_off_many').replace('{n}', () => c.votes).replace('{films}', () => names)
-    : t('why_off_one').replace('{film}', _filmWithStars(c.from[0] || ""));
+    : t('why_off_one').replace('{film}', _filmWithStars(c.from[0] || "", ids[0]));
 }
 
 const _SEASON_KEY = () => {
@@ -10529,9 +10564,18 @@ const _picksMemKey = () => _picksWeekKey().replace('cm_picks_w:', 'cm_picks_m:')
 function _picksMem() {
   const k = _picksMemKey();
   try {
+    // Цепочка, оплаченная в последний час прошлой недели, переживает полночь понедельника UTC
+    // (проверка 28 ноя, #79): ключ недели сменился, старый стирался, и бесплатный час пропадал.
+    const pre = k.slice(0, k.lastIndexOf(':') + 1), wk = k.slice(pre.length), carry = [];
+    for (const old of Object.keys(localStorage)) {
+      if (!old.startsWith(pre) || old === k || old.slice(pre.length) >= wk) continue;
+      try { const p = JSON.parse(localStorage.getItem(old) || 'null'); ((p && p.chains) || []).forEach(ch => { if (ch && !ch.pending && Date.now() - ch.t < _PICK_CHAIN_MS) carry.push(ch); }); } catch (e) {}
+    }
     _dropOldWeeks('cm_picks_m:', k);
-    const o = JSON.parse(localStorage.getItem(k) || 'null');
-    if (o && Array.isArray(o.keys) && Array.isArray(o.chains)) return o;
+    let o = JSON.parse(localStorage.getItem(k) || 'null');
+    if (!(o && Array.isArray(o.keys) && Array.isArray(o.chains))) o = { keys: [], chains: [] };
+    if (carry.length) { carry.forEach(ch => { if (!o.chains.some(x => x.t === ch.t)) o.chains.push(ch); }); _picksMemSave(o); }
+    return o;
   } catch (e) {}
   return { keys: [], chains: [] };
 }
@@ -10623,8 +10667,16 @@ async function _spendPickNow(key) {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
       });
-      if (res.status === 429) { rem = 0; out = { ok: false }; }
+      // Предел общего адреса - не «ты потратил подборки» (проверка 28 ноя, #77): 429 со scope 'ip' ставил
+      // остаток 0, и дальше нажатия шли по ветке «нажатий ноль».
+      if (res.status === 429) {
+        const b = await res.json().catch(() => ({}));
+        out = { ok: false };
+        if (b && b.scope === 'ip') _picksIpOut = b.reset_at || '';
+        else { rem = 0; _picksIpOut = null; }
+      }
       else if (res.ok) {
+        _picksIpOut = null;
         const data = await res.json().catch(() => ({}));
         if (typeof data.remaining === "number") rem = data.remaining;
       } else out = _spendLocal(wk);                                 // 404 сегодня, 401 и 5xx - тоже сами
@@ -10645,7 +10697,15 @@ function _picksFreeHTML(s) {
     : s.paidNow ? 'picks_refine_hint' : '';
   return k ? `<div class="srch-end">${escapeHtml(t(k))}</div>` : '';
 }
-const _picksOutHTML = () => `<div class="srch-note">${escapeHtml(t('picks_exhausted'))}</div>`;
+let _picksIpOut = null;   // reset_at предела общего адреса, пока он действует (#77)
+const _picksOutHTML = () => {
+  if (_picksIpOut != null) {
+    const d = Date.parse(_picksIpOut);
+    const when = Number.isFinite(d) ? new Date(d).toLocaleDateString(_tmdbLang(), { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+    return `<div class="srch-note">${escapeHtml(t('limit_ip_shared').replace('{reset}', () => when))}</div>`;
+  }
+  return `<div class="srch-note">${escapeHtml(t('picks_exhausted'))}</div>`;
+};
 // ОТКАЗ СЕРВЕРА - НЕ ОТСУТСТВИЕ ФИЛЬМА, И КОД ОШИБКИ - НЕ ТЕКСТ ДЛЯ ЧЕЛОВЕКА. Поиск показывал
 // на дневном лимите строку импорта («запусти тот же файл завтра»), а любой другой сбой - сырым
 // e.message: 'http_500', 'network', текст TypeError, без перевода (проверка кода 9 окт, #108).
@@ -11669,7 +11729,7 @@ const _QSTOP = ('про про about with films film movie movies кино фи�
   'el los las con y e por sobre para pelicula peliculas ' +
   'di il lo gli un una su per film sul ' +
   // 29 ноя, #86: немецкое «noch» стеммер сводил с «noche» (ночь).
-  'noch ich del al dell della en ' +
+  'noch ich del al dell della degli dei nello nella sull sulla dalla dallo року en ' +
   'та і з на що який яка які ' +
   // 11 окт: «фільми про котів», «Filme über Katzen», «film sui gatti», «películas de gatos».
   'ფილმი ფილმები ფილმებ კინო სერიალ იანების იანები იანებში იანი сюжет кіно фільм фільми фільмів über uber sui sul sugli sulle película películas années anni años anos ' +
@@ -11934,7 +11994,10 @@ function _splitQuery(q) {
   };
   for (const [tbl, kind] of _TABLES)
     for (const row of tbl)
-      if (row.terms.split(' ').some(t => t.includes('_') && _phraseHit(t, kind, tbl, row))) _phraseRows.add(row);
+      // Длинная фраза раньше короткой (проверка 28 ноя, #108): «no_lineal» находился внутри «historia no
+      // lineal» первым, и «historia» оставалось непрочитанным у нажатого чипа.
+      if (row.terms.split(' ').filter(t => t.includes('_')).sort((x, y) => y.split('_').length - x.split('_').length)
+            .some(t => _phraseHit(t, kind, tbl, row))) _phraseRows.add(row);
   const hit = (tbl, kind) => tbl.filter(row => {
     const all = row.terms.split(' ').filter(s => s.length > 2);
     // "=слово" - только это слово целиком, без приставки и без стеммера. Для форм, которые
@@ -12203,8 +12266,11 @@ const NAME_MAP_VER = '0e8d9afe9c';
 let _nameMap = null, _nameMapTried = false;
 const _NAME_MAP_KEY = 'cm_namemap_v1';
 async function _loadNameMap() {
-  if (_nameMap || _nameMapTried) return _nameMap;
-  _nameMapTried = true;
+  // Сбой не запоминается навсегда (проверка 28 ноя, #97): после одного неудачного запроса карту до
+  // перезапуска никто не спрашивал, и падежи имён и защита обычных слов пропадали. Повтор - не чаще
+  // раза в минуту.
+  if (_nameMap || (_nameMapTried && Date.now() - _nameMapTried < 60000)) return _nameMap;
+  _nameMapTried = Date.now();
   // ХРАНИЛИЩЕ БРАУЗЕРА ЭТО НЕ ВЫДЕРЖИТ, И МОЛЧА.
   //
   // Карта собрана 26 сентября: 121 635 имён, 3820 КБ сырых, 1331 КБ в gzip. В
@@ -12908,7 +12974,14 @@ async function _curatedSubject(key, taste, wantGenres, years, notGenres, rowsIn)
   // Only trust the narrowing when something survives it. Below three the filter has said more
   // about the sparseness of TMDB's tags than about the films, and the unfiltered list is the
   // better answer to a question we half understood.
-  return _shown(fits.length >= 3 ? fits : got);
+  // Снятый жанр называется (проверка 28 ноя, #107): «Понято» показывало жанр прочитанным, а на экран шли
+  // фильмы полки без него. Вызывающий кладёт 'genre' в c.relaxed, как это делает discover.
+  const out = _shown(fits.length >= 3 ? fits : got);
+  if (fits.length < 3) out._genreDropped = true;
+  return out;
+}
+function _noteShelfGenre(c, ...lists) {
+  if (lists.some(l => l && l._genreDropped) && !(c.relaxed || []).includes('genre')) (c.relaxed = c.relaxed || []).push('genre');
 }
 
 // ── ПОРОГ ГОЛОСОВ: ОДНА ПОЛИТИКА, А НЕ ПОРЯДОК ВЕТОК ────────────────────────
@@ -12929,7 +13002,9 @@ function _voteFloor(c) {
   // августа и сентября. Шум низкого порога - ненадёжная ОЦЕНКА, а здесь порядок задаёт
   // дата, так что ненадёжная оценка выдачу не поднимает. Порог лишь отсеивает пустое.
   if (c.recent)   return 100;
-  if (c.movement) return 30;    // страна и десятилетие уже прижаты
+  // страна и десятилетие уже прижаты; но окно родового движения после #81 бывает в полвека (проверка
+  // 28 ноя, #102), и тогда порог как у обычного запроса.
+  if (c.movement && !(Array.isArray(c.movement.y) && c.movement.y[1] - c.movement.y[0] > 30)) return 30;
   // Год у́же десятилетия и сужает не меньше. Открытое окно («после 2000») не сужает ничего,
   // а диапазон сужает, пока он не шире десятилетия (#91).
   const _w = _yearWindow(c);
@@ -12997,7 +13072,10 @@ function _planQuery(c) {
     const today = new Date().toISOString().slice(0, 10);
     const [from, to] = _yearWindow(c);
     if (from) p.set('primary_release_date.gte', from + '-01-01');
-    p.set('primary_release_date.lte', to ? (to + '-12-31' < today ? to + '-12-31' : today) : today);
+    // Окно, которое начинается в будущем (проверка 28 ноя, #106): «после 2026», «с 2027», «2027-2028»
+    // обрезались сегодняшним днём и давали перевёрнутое окно. Будущее берётся целиком, «после» - на два года.
+    if (from && from > new Date().getFullYear()) p.set('primary_release_date.lte', (to || from + 2) + '-12-31');
+    else p.set('primary_release_date.lte', to ? (to + '-12-31' < today ? to + '-12-31' : today) : today);
   } else if (c.year && !c.movement && !c.decade) {
     p.set('primary_release_date.gte', c.year + '-01-01');
     // "Новинки 2026" - вышедшее, а не анонсированное: при пороге свежести в 100 голосов
@@ -13134,6 +13212,8 @@ async function _constraintsFor(q) {
   if (c.year) c.matched = true;
   // Год, который ещё не начался («новинки 2027»): вышедшего нет, есть объявленное.
   c.future = !!(c.year && !c.yearSide && c.year > new Date().getFullYear());
+  // И окно со стороной, которое целиком впереди (#106): порог голосов и порядок как у будущего года.
+  if (c.year && c.yearSide && !c.movement) { const _fw = _yearWindow(c); if (_fw && _fw[0] && _fw[0] > new Date().getFullYear()) c.future = true; }
   // «ожидаемые фильмы» без года - то, что выйдет за год вперёд, по ожиданию (_RECENT.upcoming).
   if (upcoming && !c.year && !decade && !movements.length) { c.future = true; c.upcoming = true; }
   if (upcoming) c.matched = true;
@@ -13185,7 +13265,7 @@ async function _constraintsFor(q) {
   if (c.movement && c.movement.shelf && !subjects.length && !subject && !c.quality && !countries.length) {
     const shelf = await _curatedSubject(c.movement.shelf, await _tasteIndex(), c.genreIds,
                                         _shelfYears, c.notGenreIds);
-    if (shelf && shelf.length >= 3) { c.curated = shelf.map(x => ({ ...x, why: x.why || null })); c.matched = true; return c; }
+    if (shelf && shelf.length >= 3) { _noteShelfGenre(c, shelf); c.curated = shelf.map(x => ({ ...x, why: x.why || null })); c.matched = true; return c; }
   }
 
   if (subjects.length || subject) {
@@ -13239,6 +13319,7 @@ async function _constraintsFor(q) {
       const near = strict.length >= 3 ? [] : ((await _curatedSubject(null, taste, c.genreIds, _years, c.notGenreIds, rest)) || []);
       const all = [...strict.map(x => ({ ...x, _strict: near.length > 0 })), ...near];
       if (all.length >= 3) {
+        _noteShelfGenre(c, strict, near);
         c.curated = all.map(x => ({ ...x, why: x.why || null }));
         c.curatedOr = near.length > 0;
         c.matched = true;
@@ -13250,6 +13331,7 @@ async function _constraintsFor(q) {
       if (!_alone(sj)) continue;
       const curated = await _curatedSubject(sj.k, await _tasteIndex(), c.genreIds, _years, c.notGenreIds);
       if (curated && curated.length >= 3) {
+        _noteShelfGenre(c, curated);
         // Своя строка "По запросу «space»" стояла под ВСЕМИ пятью карточками, потому
         // что отличалась от c.why и поэтому не считалась заменяемой. Кураторский
         // список отвечает на вопрос один раз, а не пять: здесь остаётся только то,
@@ -13729,6 +13811,9 @@ async function _searchByQuery(q, press = 0, pre = null) {
     const np = new URLSearchParams(p.toString());
     if (drop === '&votes') {
       const v = Number(np.get('vote_count.gte') || 0);
+      // У оценочного слова порог - часть самого слова (проверка 28 ноя, #104): «шедевры» - от 1000 голосов,
+      // «блокбастеры» - от 3000, и ослабление молча делало из них 333 и 1000.
+      if (c.quality) continue;
       if (v <= 150) continue;
       np.set('vote_count.gte', String(Math.max(150, Math.floor(v / 3))));
     } else if (drop === '&kwOr') {
@@ -13854,7 +13939,10 @@ async function _searchByQuery(q, press = 0, pre = null) {
           // Porter" не говорит, играл он или написал музыку, а он композитор.
           // Состав кандидата всё равно загружается для подписи, так что роль
           // назовём точно; эта строка остаётся лишь если состав не пришёл.
-          why: t('why_person').replace('{name}', () => _taste.crewIds[0].name), _weakWhy: true,
+          // Запрос шёл по всем людям вкуса через «|», и кто из них в фильме, discover не говорит (проверка
+          // 28 ноя, #105): имя первого стояло и под фильмом, где был другой. Имя - только когда человек один;
+          // иначе подпись даст состав (_personalWhy) или общая строка запроса.
+          why: _taste.crewIds.length === 1 ? t('why_person').replace('{name}', () => _taste.crewIds[0].name) : (c.why || null), _weakWhy: true,
         }));
       const seen = new Set(mine.map(m => String(m.id)));
       // РЕЗЕРВ ПЕРЕКЛИЧКИ ДЕРЖИТСЯ И ПОД ЛИЧНЫМ СЛОЕМ. _rankByTaste кладёт зарезервированные
