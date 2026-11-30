@@ -3306,7 +3306,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.39-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.40-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -9055,7 +9055,7 @@ async function openDetail(id, type) {
     const crew = [
       d.Director        ? `<div class="crew-label">${icon('film',13)} ${escapeHtml(t('dept_directing'))}</div><div class="crew-val">${clickableNames(d.Director, true)}</div>` : "",
       d.Cinematographer ? `<div class="crew-label">${icon('camera',13)} ${escapeHtml(t('grp_camera'))}</div><div class="crew-val">${clickableNames(d.Cinematographer, true)}</div>` : "",
-      d.Composer        ? `<div class="crew-label">${icon('music',13)} ${escapeHtml(t('dept_sound'))}</div><div class="crew-val">${clickableNames(d.Composer, true)}${streamingLinks(`${d.Title} soundtrack`)}</div>` : "",
+      d.Composer        ? `<div class="crew-label">${icon('music',13)} ${escapeHtml(t('dept_sound'))}</div><div class="crew-val">${clickableNames(d.Composer, true)}${streamingLinks(_soundtrackQuery(d))}</div>` : "",
       d.Writers         ? `<div class="crew-label">${icon('pen-line',13)} ${escapeHtml(t('crew_writers'))}</div><div class="crew-val">${clickableNames(d.Writers, true)}</div>` : "",
       d.Cast            ? `<div class="crew-label">${icon('star',13)} ${escapeHtml(t('crew_cast'))}</div><div class="crew-val" data-clamp-names>${clickableNames(d.Cast, true)}</div>` : "",
     ].join("");
@@ -9519,6 +9519,15 @@ function closePerson() {
 
 
 // ── Streaming links ───────────────────────────────────────────────────────────
+// ЗАПРОС САУНДТРЕКА - ПОД ТЕМ ИМЕНЕМ, ПОД КОТОРЫМ ВЫШЕЛ АЛЬБОМ (жалобы пользователей, 30 нояб). Уходило
+// название на языке интерфейса и английское «soundtrack»: «Интерстеллар soundtrack» Spotify и Apple Music
+// не находили и сыпали чужим. Альбом называется оригинальным названием фильма, а композитор у TMDB записан
+// латиницей на любом языке: «Interstellar Hans Zimmer» находит альбом первым. Без композитора - слово soundtrack.
+function _soundtrackQuery(d) {
+  const title = d.OriginalTitle || d.Title || '';
+  const comp = String(d.Composer || '').split(', ')[0].trim();
+  return comp ? `${title} ${comp}` : `${title} soundtrack`;
+}
 function streamingLinks(query, compact) {
   const q = encodeURIComponent(query);
   const links = [
