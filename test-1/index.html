@@ -3306,7 +3306,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.38-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.39-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -8307,15 +8307,23 @@ async function doSearch() {
     // ОДНО СЛОВО ПОНЯТО, ОСТАЛЬНОЕ НЕТ, НАЗВАНИЕ НЕ НАЙДЕНО - СНАЧАЛА ОПЕЧАТКА (проверка 28 ноя, #73).
     // «Wedding Crashrs»: wedding читалось темой, и подборка по одному слову списывалась, а «Возможно,
     // имелось в виду» не звалось. Подсказка нашлась - подборки нет; не нашлась - подборка как раньше.
+    // ТОЛЬКО ИМЯ - ЭТО ПОИСК ЧЕЛОВЕКА, А НЕ ПОДБОРКА (Dafa, Android, 30 нояб). «Tim roth» запускал
+    // подборку по актёру и списывал нажатие, хотя под полем написано «Фильм, имя, настроение…», а
+    // фильмография человека открывается даром. Как с набранным названием («Die Hard»): человек
+    // сверху, подборка по нему - строкой «Подборка по словам», одно нажатие и только по желанию.
+    // Имя плюс что-то ещё («tim roth thriller», «новый Вильнёв», «wes anderson trains») - подборка, как была.
+    const _personOnly = !!(c && c.person && !c.personLeft && (c.chips || []).every(ch => ch.kind === 'person')
+      && !(c.movement || c.country || c.curated || (c.genreIds || []).length || (c.keywords || []).length || c.decade
+        || c.year || c.quality || c.recent || c.future || c.upcoming || (c.notGenreIds || []).length));
     let _typoFix = null;
-    if (c && !strong.length && !nearTitle && !city && (c.restToks || []).length && (c.chips || []).length === 1) {
+    if (c && !_personOnly && !strong.length && !nearTitle && !city && (c.restToks || []).length && (c.chips || []).length === 1) {
       try { _typoFix = await _didYouMean(title || raw); } catch (e) { _typoFix = null; }
       if (gen !== _srchGen) return;
     }
-    const picksRun = !wholeTitle && !nearTitle && !city && !_yearOnly && !(_typoFix && _typoFix.length)
+    const picksRun = !wholeTitle && !nearTitle && !city && !_yearOnly && !_personOnly && !(_typoFix && _typoFix.length)
       && (wouldPick || (fullyRead && !famous && wouldPickBare));
     // Известное название, а разбор понял слова: фильм сверху, подборка по словам - строкой.
-    const offerPicks = !picksRun && !city && ((fullTitle && !unreadWord) || nearTitle) && wouldPickBare && (c.chips || []).length > 0;
+    const offerPicks = !picksRun && !city && ((fullTitle && !unreadWord) || nearTitle || _personOnly) && wouldPickBare && (c.chips || []).length > 0;
     if (c) c.chips = (c.chips || []).slice().sort((a, b) => a.toks[0] - b.toks[0]);
     _srchChipsC = c;   // крестики «Понято» работают и до заполнения _srch, и на «подборки кончились» (#76)
 
@@ -8360,10 +8368,12 @@ async function doSearch() {
     // Известное точное название важнее однофамильцев: на «fargo» сверху стояли Джеймс, Дре и
     // Джордж Фарго, а сам фильм начинался ниже экрана (проверка test-1, 11 окт). Человек
     // впереди, только когда названия такого нет или разбор понял именно его.
-    let html = (!picksRun && titleFirst) ? titlesHTML : peopleHTML + cityHTML + titlesHTML;
+    const offerHTML = offerPicks ? `<button type="button" class="srch-line" data-qpicks="1">${icon('search', 18)}<span dir="auto">${escapeHtml(t('search_as_words').replace('{w}', () => c.chips.map(ch => ch.label).join(', ')))}</span><span class="srch-chev">›</span></button>` : '';
+    // Только имя и названия нет: строка подборки - сразу под человеком (у названия она под «Похожее на»).
+    const personOfferHTML = (offerPicks && _personOnly && !like) ? `<div id="srch-picks">${offerHTML}</div>` : '';
+    let html = (!picksRun && titleFirst) ? titlesHTML : peopleHTML + personOfferHTML + cityHTML + titlesHTML;
     // Названия нашлись, а разбор отказал: подборки не будет, и это видно одной строкой.
     if (_parseErr) html += `<div class="srch-note" style="margin-top:12px">${escapeHtml(_picksErrLine(_parseErr))}</div>`;
-    const offerHTML = offerPicks ? `<button type="button" class="srch-line" data-qpicks="1">${icon('search', 18)}<span dir="auto">${escapeHtml(t('search_as_words').replace('{w}', () => c.chips.map(ch => ch.label).join(', ')))}</span><span class="srch-chev">›</span></button>` : '';
     if (like) html += `<div id="srch-picks"><button type="button" class="srch-line" data-like="${escapeHtml(String(like.id))}" data-type="${like.type === 'tv' ? 'tv' : 'movie'}" data-title="${escapeHtml(like.Title)}">${icon('sparkles', 18)}<span dir="auto">${escapeHtml(t('search_like').replace('{title}', () => like.Title))}</span><span class="srch-chev">›</span></button>${offerHTML}</div>`;
     if (!picksRun && titleFirst) html += peopleHTML + cityHTML;
     if (picksRun) html += `<div id="srch-picks">${_srchSect(t('search_picks'))}${_srchGot(c)}${loadingHTML(randQuote(), false)}</div>`;
