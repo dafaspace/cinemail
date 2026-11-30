@@ -3306,7 +3306,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.37-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.38-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -19754,13 +19754,16 @@ function _loadMapsData() {
 // английского (build-maps-data.py). Нет файла или нет названия - английское, как было.
 let _mapsNames = { lang: 'en', p: {}, a: {} }, _mapsNamesP = null;
 function _mapsNamesLoad() {
-  if (_lang === 'en') { _mapsNames = { lang: 'en', p: {}, a: {} }; return Promise.resolve(); }
+  // Английский сбрасывает и промис (проверка 28 ноя, #114): после EN и обратно отдавался старый выполненный
+  // промис, а словари оставались пустыми английскими. Сбой загрузки не запоминается (#120): пустые словари
+  // без языка, и следующий показ спросит снова.
+  if (_lang === 'en') { _mapsNames = { lang: 'en', p: {}, a: {} }; _mapsNamesP = null; return Promise.resolve(); }
   if (_mapsNames.lang === _lang) return Promise.resolve();
   if (_mapsNamesP && _mapsNamesP.lang === _lang) return _mapsNamesP;
   const lang = _lang;
-  _mapsNamesP = fetch(`maps-names-${lang}.json?v=${encodeURIComponent(_appVersion())}`).then(r => r.ok ? r.json() : { p: {}, a: {} })
-    .catch(() => ({ p: {}, a: {} }))
-    .then(n => { if (lang === _lang) _mapsNames = { lang, p: n.p || {}, a: n.a || {} }; });
+  _mapsNamesP = fetch(`maps-names-${lang}.json?v=${encodeURIComponent(_appVersion())}`).then(r => { if (!r.ok) throw new Error('http_' + r.status); return r.json(); })
+    .then(n => { if (lang === _lang) _mapsNames = { lang, p: n.p || {}, a: n.a || {} }; })
+    .catch(() => { if (_mapsNamesP && _mapsNamesP.lang === lang) _mapsNamesP = null; });
   _mapsNamesP.lang = lang;
   return _mapsNamesP;
 }
@@ -19877,6 +19880,14 @@ async function _mapsShow() {
   const geo = new ml.GeolocateControl({ positionOptions: { enableHighAccuracy: false, timeout: 10000 },
                                         trackUserLocation: false, showAccuracyCircle: true, fitBoundsOptions: { maxZoom: 11 } });
   map.addControl(geo, 'top-right');
+  // После запрета MapLibre делает кнопку disabled, и нажатие не приходит вовсе (проверка 28 ноя, #113): ни
+  // совета «разреши доступ», ни ответа. Кнопка остаётся живой; запрет приходит ошибкой с кодом 1, и
+  // обработчик ниже называет его.
+  try {
+    const _gb = () => box.querySelector('.maplibregl-ctrl-geolocate');
+    new MutationObserver(() => { const b = _gb(); if (b && b.disabled) b.disabled = false; })
+      .observe(box, { subtree: true, attributes: true, attributeFilter: ['disabled'], childList: true });
+  } catch (e) {}
   // Совет «разреши доступ» - только при запрете (код 1, #108): таймаут в помещении и выключенная служба
   // геолокации советовали разрешить то, что уже разрешено. Неудача снимает и шаг, положенный в путь назад
   // при нажатии (#107): иначе первый крестик возвращал то же самое место.
@@ -19900,6 +19911,7 @@ async function _mapsShow() {
     clearTimeout(_loadTimer); clearTimeout(_errTimer);
     try { map.remove(); } catch (e) {}
     _map = null;
+    _mapsPendingFocus = null; _mapsPendingPlace = null;   // несостоявшийся переход не срабатывает потом (#121)
     _mapsSheet(`<div class="maps-hint">${escapeHtml(t('maps_failed'))}</div>`);
   };
   const _loadTimer = setTimeout(_mapFail, 20000);
@@ -20055,6 +20067,9 @@ function _mapsAlso(v) {
     _mapsEnIso = {};
     try { const en = new Intl.DisplayNames(['en'], { type: 'region' });
           for (const p of d.p) if (p[4] && !(p[4] in _mapsEnIso)) _mapsEnIso[en.of(p[4])] = p[4]; } catch (e) {}
+    // Атлас называет три страны не так, как Intl (проверка 28 ноя, #119): без кода они не переводились и
+    // повторялись рядом с уже отмеченными местами.
+    Object.assign(_mapsEnIso, { 'Czech Republic': 'CZ', 'Turkey': 'TR', 'The Bahamas': 'BS' });
     for (const k of Object.keys(_mapsEnIso)) if (k.length === 2) delete _mapsEnIso[k];
   }
   const have = new Set([...v[0], ...v[1]].map(i => d.p[i][4]));
@@ -20319,7 +20334,9 @@ const _photoShards = new Map();
 function _mapsPhoto(i) {
   const k = i % 16;
   let pr = _photoShards.get(k);
-  if (!pr) { pr = fetch(`maps-photos-${k}.json?v=${encodeURIComponent(_appVersion())}`).then(r => r.ok ? r.json() : {}).catch(() => ({})); _photoShards.set(k, pr); }
+  // Сбой не остаётся в Map до конца сессии (#120): у шестнадцатой части мест фото иначе не было до перезапуска.
+  if (!pr) { pr = fetch(`maps-photos-${k}.json?v=${encodeURIComponent(_appVersion())}`).then(r => { if (!r.ok) throw new Error('http_' + r.status); return r.json(); })
+               .catch(() => { _photoShards.delete(k); return {}; }); _photoShards.set(k, pr); }
   pr.then(sh => {
     const ph = sh[i], box = document.getElementById('maps-photo');
     if (!ph || !box || _mapsSel !== i) return;
@@ -20358,7 +20375,9 @@ function _mapsShowAll() {
 // Из карточки фильма: открыть вкладку и показать места этого фильма.
 let _mapsPendingFocus = null;
 function _mapsFocusFilm(key, keepPath) {
-  if (!_map || !_map.getSource('places')) { _mapsPendingFocus = key; return; }
+  // Отложенная просьба - одна, последняя (проверка 28 ноя, #121): фильм и место ждали загрузки оба, и
+  // старая просьба срабатывала позже, при простом открытии вкладки.
+  if (!_map || !_map.getSource('places')) { _mapsPendingFocus = key; _mapsPendingPlace = null; return; }
   const d = _mapsData, v = d.f[key]; if (!v) return;
   const pts = [...v[0], ...v[1]].map(i => d.p[i]);
   if (!pts.length) return;
@@ -20373,7 +20392,12 @@ function _mapsFocusFilm(key, keepPath) {
   if (pts.length === 1) _map.easeTo({ center: [pts[0][0], pts[0][1]], zoom: 9 });
   else {
     const lons = pts.map(p => p[0]), lats = pts.map(p => p[1]);
-    _map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 50, maxZoom: 10 });
+    // Короткой дугой через 180°, если так уже (проверка 28 ноя, #117): «Аватар» (Лос-Анджелес и Веллингтон)
+    // давал весь мир с Африкой в середине. Восточные долготы переносятся на -360, и рамка west > east.
+    let w = Math.min(...lons), e = Math.max(...lons);
+    const sh = lons.map(x => x > 0 ? x - 360 : x), ws = Math.min(...sh), es = Math.max(...sh);
+    if (es - ws < e - w) { w = ws + 360; e = es; }
+    _map.fitBounds([[w, Math.min(...lats)], [e, Math.max(...lats)]], { padding: 50, maxZoom: 10 });
   }
 }
 // Строка места в списке фильма: подлететь и открыть, что ещё там снимали.
@@ -20394,7 +20418,7 @@ function _mapsOpenPlace(i) {
   // 29 окт, пункт 7): «На карте» -> «Назад к фильму» -> поиск «Rome» оставлял точки того фильма.
   if (_mapsFilm) { _mapsFilm = null; _mapsFilmFrom = null; _map?.getSource('places')?.setData(_mapsFeatures()); }
   if (_map && _map.getSource && _map.getSource('places') && _mapsData) _mapsGoPlace(i, true);
-  else _mapsPendingPlace = i;
+  else { _mapsPendingPlace = i; _mapsPendingFocus = null; }   // #121
 }
 // ПУТЬ НАЗАД ИЗ «НА КАРТЕ» (дизайн-ревью, 23 окт; root CLAUDE.md, «путь назад»). Кнопка закрывала
 // карточку, и ничто не возвращало ни к фильму, ни к выдаче, из которой он открыт. Запоминаем
