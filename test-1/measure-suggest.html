@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Замер подсказок</title>
+<!--
+  Замер для решения о выпадающем списке при наборе (Дафа, 1 дек: «2 да»).
+  Вопрос: находит ли TMDB нужного человека или фильм по началу слова, набранному так, как
+  набирает человек (кириллица, грузинский, латиница). Проходной балл записан до замера:
+  к 4-й набранной букве цель в первой тройке search/multi хотя бы у 32 из 40 (80%).
+  Страница ходит в TMDB через воркер с входом Дафы в test-1, около 240 запросов из 2000 в день.
+  Подборки не тратит. На экран и в «Скопировать» идут только места в выдаче, без данных TMDB:
+  цели и запросы написаны здесь руками, не взяты из TMDB.
+-->
+<style>
+  html { -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #0e081c; color: #e8e8ee; font: 15px/1.45 -apple-system, BlinkMacSystemFont, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  p { color: #a7a3b8; margin: 0 0 14px; }
+  button { display: inline-flex; align-items: center; justify-content: center; font: inherit; line-height: 1;
+    padding: .7em 1.2em; box-sizing: border-box; -webkit-appearance: none; appearance: none; border: 0;
+    border-radius: 10px; background: #f5c518; color: #0e081c; font-weight: 600; cursor: pointer;
+    text-box: trim-both cap alphabetic; min-height: 44px; -webkit-user-select: none; user-select: none; }
+  button[disabled] { opacity: .5; cursor: default; }
+  button.ghost { background: #2a2140; color: #e8e8ee; }
+  #status { margin: 14px 0; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: start; padding: 6px 8px; border-bottom: 1px solid #2a2140; }
+  td.n { font-variant-numeric: tabular-nums; }
+  .ok { color: #7bd88f; } .bad { color: #ff7a7a; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Замер подсказок при наборе</h1>
+  <p>40 начал имён и названий на ru, uk, ka, en. Для каждой цели: с какой буквы она в первой тройке выдачи TMDB, и её место при полном вводе. Проходной балл: к 4-й букве у 32 из 40. Около 240 запросов к TMDB, подборки не тратятся, 2-3 минуты.</p>
+  <button id="go">Начать</button>
+  <button id="copy" class="ghost" disabled>Скопировать итог</button>
+  <div id="status"></div>
+  <table id="out" hidden><thead><tr><th>язык</th><th>набор</th><th>с буквы</th><th>место при полном</th></tr></thead><tbody></tbody></table>
+</main>
+<script src="/supabase.js?v=2.112.4"></script>
+<script>
+const SB_URL = "https://ubjafkxdybiwgcupassu.supabase.co";
+const SB_KEY = "sb_publishable_Ep9kQs8XcfgUoK2ACiIo8w_CLDGkZJf";
+const TMDB_BASE = "https://movie-night-proxy.dafa4me.workers.dev/tmdb";
+const LANG = { ru: "ru-RU", uk: "uk-UA", ka: "ka-GE", en: "en-US" };
+// [язык, что человек набирает, кого ищет (по name / original_name / title / original_title)]
+const T = [
+  ["ru", "тим рот", /^tim roth$/],
+  ["ru", "тарантино", /tarantino/],
+  ["ru", "тарковский", /tarkovsk/],
+  ["ru", "интерстеллар", /^interstellar$/],
+  ["ru", "брат", /^брат$/],
+  ["ru", "сталкер", /^сталкер$/],
+  ["ru", "бриллиантовая рука", /^бриллиантовая рука$/],
+  ["ru", "ди каприо", /dicaprio/],
+  ["ru", "кира найтли", /keira knightley/],
+  ["ru", "начало", /^inception$/],
+  ["ru", "балабанов", /balabanov/],
+  ["ru", "зеленая миля", /^the green mile$/],
+  ["ru", "унесенные призраками", /^千と千尋の神隠し$/],
+  ["ru", "михалков", /mikhalkov/],
+  ["ru", "крестный отец", /^the godfather$/],
+  ["ru", "бодров", /bodrov/],
+  ["uk", "тіні забутих предків", /тіні забутих|тени забытых|shadows of forgotten/],
+  ["uk", "довженко", /dovzhenko/],
+  ["uk", "кіборги", /^кіборги$|^cyborgs/],
+  ["uk", "тім рот", /^tim roth$/],
+  ["uk", "інтерстеллар", /^interstellar$/],
+  ["uk", "мілла йовович", /milla jovovich/],
+  ["uk", "атлантида", /^атлантида$/],
+  ["uk", "сергій лозниця", /loznitsa/],
+  ["ka", "მიმინო", /мимино|mimino|მიმინო/],
+  ["ka", "ფიროსმანი", /pirosmani|пиросмани|ფიროსმანი/],
+  ["ka", "დანელია", /danel/],
+  ["ka", "ინტერსტელარი", /^interstellar$/],
+  ["ka", "ტიმ როტი", /^tim roth$/],
+  ["ka", "ტარანტინო", /tarantino/],
+  ["ka", "ოთარ იოსელიანი", /ios+elian/],
+  ["ka", "ნატვრის ხე", /ნატვრის ხე|wishing tree|древо желания/],
+  ["en", "tim roth", /^tim roth$/],
+  ["en", "tarantino", /tarantino/],
+  ["en", "interstellar", /^interstellar$/],
+  ["en", "keira knightley", /keira knightley/],
+  ["en", "spirited away", /^千と千尋の神隠し$/],
+  ["en", "parasite", /^기생충$/],
+  ["en", "amelie", /amelie/],
+  ["en", "villeneuve", /villeneuve/],
+];
+// NFC в конце: иначе корейские слоги остаются разобранными на чамо и 기생충 не совпадает.
+const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").normalize("NFC").toLowerCase();
+const hit = (r, re) => [r.name, r.original_name, r.title, r.original_title].some(v => v && re.test(norm(v)));
+// Префикс по числу набранных букв: пробелы не считаются, но сохраняются («тим р» - 4 буквы).
+function prefix(s, letters) { let n = 0, i = 0; for (; i < s.length && n < letters; i++) if (s[i] !== " ") n++; return s.slice(0, i); }
+const letterCount = s => s.replace(/ /g, "").length;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const $ = id => document.getElementById(id);
+let token = null, report = "";
+
+async function rank(lang, q, re) {
+  const url = `${TMDB_BASE}/search/multi?query=${encodeURIComponent(q)}&language=${LANG[lang]}&include_adult=false&page=1`;
+  const res = await fetch(url, { headers: { accept: "application/json", Authorization: "Bearer " + token } });
+  if (!res.ok) throw new Error("TMDB через воркер ответил " + res.status);
+  const body = await res.json();
+  const i = (body.results || []).findIndex(r => hit(r, re));
+  return i < 0 ? null : i + 1;
+}
+
+$("go").onclick = async () => {
+  $("go").disabled = true;
+  try {
+    const sb = window.supabase.createClient(SB_URL, SB_KEY);
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { $("status").textContent = "Нет входа. Войдите в cinemail.app/test-1/ и откройте эту страницу снова."; $("go").disabled = false; return; }
+    token = session.access_token;
+    const body = $("out").tBodies[0]; body.innerHTML = ""; $("out").hidden = false;
+    const rows = []; let done = 0;
+    for (const [lang, q, re] of T) {
+      const total = letterCount(q);
+      const steps = [...new Set([2, 3, 4, 5, 6, 8, total].filter(n => n <= total))].sort((a, b) => a - b);
+      let first = null, full = null;
+      for (const n of steps) {
+        const r = await rank(lang, prefix(q, n), re);
+        if (n === total) full = r;
+        if (first === null && r !== null && r <= 3) first = n;
+        await sleep(120);
+      }
+      rows.push({ lang, q, first, full });
+      const tr = document.createElement("tr");
+      const by4 = first !== null && first <= 4;
+      tr.innerHTML = `<td>${lang}</td><td></td><td class="n ${by4 ? "ok" : "bad"}">${first ?? "нет"}</td><td class="n">${full ?? "нет в выдаче"}</td>`;
+      tr.children[1].textContent = q;
+      body.appendChild(tr);
+      $("status").textContent = `Идёт: ${++done} из ${T.length}`;
+    }
+    const by4 = rows.filter(r => r.first !== null && r.first <= 4).length;
+    const fullTop3 = rows.filter(r => r.full !== null && r.full <= 3).length;
+    const per = Object.keys(LANG).map(l => { const x = rows.filter(r => r.lang === l); return `${l} ${x.filter(r => r.first !== null && r.first <= 4).length}/${x.length}`; }).join(", ");
+    const pass = by4 >= 32;
+    $("status").innerHTML = `К 4-й букве в первой тройке: <span class="${pass ? "ok" : "bad"}">${by4} из 40</span> (проходной 32). При полном вводе в первой тройке: ${fullTop3} из 40. По языкам: ${per}.`;
+    report = [`Замер подсказок ${new Date().toISOString().slice(0, 16)}Z: к 4-й букве ${by4}/40, при полном вводе ${fullTop3}/40; ${per}`,
+      ...rows.map(r => `${r.lang} | ${r.q} | с буквы ${r.first ?? "нет"} | полный ${r.full ?? "нет"}`)].join("\n");
+    $("copy").disabled = false;
+  } catch (e) {
+    $("status").textContent = "Остановлено: " + e.message;
+  }
+  $("go").disabled = false;
+};
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(report); $("copy").textContent = "Скопировано"; }
+  catch (e) { $("status").textContent = report; }
+};
+</script>
+</body>
+</html>
