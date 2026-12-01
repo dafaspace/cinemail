@@ -47,7 +47,13 @@ const PRECACHE = [
   "./emoji.js?v=0.53.3",
   "./qr.js?v=0.52.0",
   "./supabase.js?v=2.112.4",
-  "./tmdb-logo.svg",   // TMDB attribution in About (see the comment in index.html); the app starts without it - what it cannot start without is the shell list in install
+  "./tmdb-logo.svg",
+  // Свои шрифты (перенос 1 дек): с ними продакшен больше не ходит в Google Fonts, и без сети
+  // заголовки и текст остаются своими. partners.css - латиница/кириллица/грузинский партнёров
+  // семьи; сами файлы партнёров (и 120 японских кусков) берёт рантайм-кэш при первом показе.
+  "./fonts/bebas-neue-latin.woff2", "./fonts/bebas-neue-latin-ext.woff2",
+  "./fonts/dm-sans-latin.woff2", "./fonts/dm-sans-latin-ext.woff2",
+  "./fonts/partners/partners.css",   // TMDB attribution in About (see the comment in index.html); the app starts without it - what it cannot start without is the shell list in install
   // The 547 KB and 224 KB avatar SHEETS are deliberately not here any more. Avatars are
   // cut into one file per character now (./av/<key>-ink.webp and -fill.webp, about 13 KB
   // the pair), so precaching the sheets would download 771 KB at install for images
@@ -59,7 +65,7 @@ const PRECACHE = [
 // no network AND an evicted cache shows a friendly screen (auto-reloading when back
 // online) instead of the browser's error page. Never replaces the cached app shell.
 //
-// ВОСЕМЬ ЯЗЫКОВ, ЗНАЧОК ИЗ ICONS, И ПЕРЕЗАГРУЗКА ТОЛЬКО КОГДА СЕРВЕР ОТВЕТИЛ
+// ЯЗЫКИ ПРИЛОЖЕНИЯ (было восемь, pt/tr/ja добавлены при переносе 1 дек), ЗНАЧОК ИЗ ICONS, И ПЕРЕЗАГРУЗКА ТОЛЬКО КОГДА СЕРВЕР ОТВЕТИЛ
 // (проверка кода 9 окт, #121). Раньше здесь были английский текст, эмодзи-хлопушка и
 // setInterval, который раз в 3 секунды перезагружал страницу при navigator.onLine.
 // onLine говорит только "есть сеть", а не "есть интернет": на Wi-Fi гостиницы с
@@ -81,6 +87,9 @@ const OFFLINE_TEXT = {
   fr: ["Pas de connexion", "Cinemail s'ouvrira tout seul dès que la connexion reviendra."],
   de: ["Keine Verbindung", "Cinemail öffnet sich von selbst, sobald die Verbindung wieder da ist."],
   it: ["Nessuna connessione", "Cinemail si aprirà da solo appena torna la connessione."],
+  pt: ["Sem conexão", "O Cinemail abre sozinho assim que a conexão voltar."],
+  tr: ["Bağlantı yok", "Bağlantı geri gelince Cinemail kendiliğinden açılacak."],
+  ja: ["オフラインです", "接続が戻ると、Cinemail は自動で開きます。"],
 };
 const OFFLINE_ICON = '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M7 3v18" /><path d="M3 7.5h4" /><path d="M3 12h18" /><path d="M3 16.5h4" /><path d="M17 3v18" /><path d="M17 7.5h4" /><path d="M17 16.5h4" /></svg>';
 function offlineFallback() {
@@ -196,13 +205,21 @@ self.addEventListener("fetch", event => {
       // (третий круг, 14 окт). Поиск ниже и так ищет с ignoreSearch.
       return caches.open(CACHE_NAME).then(cache => cache.put(url.origin + url.pathname, clone));
     }).catch(() => {}));
+    const cachedThis = () => caches.match(event.request)
+      .then(r => r || caches.match(event.request, { ignoreSearch: true }))
+      .then(r => r || (url.pathname === ROOT_PATH ? caches.match("./index.html") : undefined));
+    // ОШИБКА ХОСТИНГА НЕ ПОБЕЖДАЕТ СВОЮ КОПИЮ (проверка 28 ноя, #122). Ответ 5xx - 503 от GitHub
+    // Pages или 526 от Cloudflare, как 18 окт, когда сайт лежал 2,5 дня, - приходит быстрее
+    // таймаута, и race отдавал страницу ошибки, хотя рабочая оболочка лежала в кэше, а Supabase
+    // и воркер отвечали. Теперь при 5xx отдаётся копия ЭТОЙ страницы (то же правило, что у
+    // таймаута: чужая оболочка хуже), а нет копии - сам ответ с ошибкой, как раньше. 4xx
+    // отдаётся как есть: «нет такой страницы» - правдивый ответ, не сбой.
+    const fresh = network.then(res => (res && res.status >= 500) ? cachedThis().then(r => r || res) : res);
     const slow = new Promise(resolve => setTimeout(resolve, NAV_TIMEOUT_MS))
-      .then(() => caches.match(event.request)
-        .then(r => r || caches.match(event.request, { ignoreSearch: true }))
-        .then(r => r || (url.pathname === ROOT_PATH ? caches.match("./index.html") : undefined)))
-      .then(r => r || network);
+      .then(() => cachedThis())
+      .then(r => r || fresh);
     event.respondWith(
-      Promise.race([network, slow])
+      Promise.race([fresh, slow])
         .catch(() => caches.match(event.request)
           .then(r => r || caches.match("./index.html"))
           .then(r => r || offlineFallback())) // never return undefined → never a raw browser error
