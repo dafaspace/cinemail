@@ -3306,7 +3306,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.42-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.43-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -9056,7 +9056,7 @@ async function openDetail(id, type) {
     const crew = [
       d.Director        ? `<div class="crew-label">${icon('film',13)} ${escapeHtml(t('dept_directing'))}</div><div class="crew-val">${clickableNames(d.Director, true)}</div>` : "",
       d.Cinematographer ? `<div class="crew-label">${icon('camera',13)} ${escapeHtml(t('grp_camera'))}</div><div class="crew-val">${clickableNames(d.Cinematographer, true)}</div>` : "",
-      d.Composer        ? `<div class="crew-label">${icon('music',13)} ${escapeHtml(t('dept_sound'))}</div><div class="crew-val">${clickableNames(d.Composer, true)}${streamingLinks(_soundtrackQuery(d))}</div>` : "",
+      d.Composer        ? `<div class="crew-label">${icon('music',13)} ${escapeHtml(t('dept_sound'))}</div><div class="crew-val">${clickableNames(d.Composer, true)}<div id="detail-st">${streamingLinks(_soundtrackQuery(d), false, _stLinks.get(d.type + ":" + d.tmdbID))}</div></div>` : "",
       d.Writers         ? `<div class="crew-label">${icon('pen-line',13)} ${escapeHtml(t('crew_writers'))}</div><div class="crew-val">${clickableNames(d.Writers, true)}</div>` : "",
       d.Cast            ? `<div class="crew-label">${icon('star',13)} ${escapeHtml(t('crew_cast'))}</div><div class="crew-val" data-clamp-names>${clickableNames(d.Cast, true)}</div>` : "",
     ].join("");
@@ -9166,6 +9166,7 @@ async function openDetail(id, type) {
     // переходит на сериал, когда фильма с таким id нет, и ссылка вела на чужой фильм с тем же
     // номером, а места искались не у того (проверка кода 9 окт, #78, остаток).
     _renderDetailLocations(id, d.type);
+    _loadSoundtrackLinks(d, gen);
     // After paint, not during: the pass reads offsetTop, which is meaningless until the
     // browser has laid the names out.
     requestAnimationFrame(() => clampNameRows(document.getElementById("detail-content")));
@@ -9529,15 +9530,29 @@ function _soundtrackQuery(d) {
   const comp = String(d.Composer || '').split(', ')[0].trim();
   return comp ? `${title} ${comp}` : `${title} soundtrack`;
 }
-function streamingLinks(query, compact) {
+// ПРЯМЫЕ ССЫЛКИ НА АЛЬБОМ (Дафа, 1 дек: «2 да»; замер docs/soundtrack-search-2026-12-01.md: поиск ставил
+// альбом наверх у Spotify в 8 фильмах из 20, у Apple Music в 10). Кнопки рисуются сразу поиском; когда воркер
+// нашёл и проверил альбом (/soundtrack), Spotify и Apple Music ведут прямо на него. Нет ответа, нет альбома
+// или ответ странный - остаётся поиск. YouTube Music - всегда поиск: он и так находил 14 из 20.
+const _stLinks = new Map();   // "movie:157336" -> { spotify, apple } за эту сессию
+function _stDirect(direct) {
+  const out = {};
+  const sp = direct && direct.spotify;
+  if (sp && /^[A-Za-z0-9]{22}$/.test(sp.id || '')) out.spotify = { deep: `spotify:album:${sp.id}`, web: `https://open.spotify.com/album/${sp.id}` };
+  const ap = direct && direct.apple;
+  if (ap && /^https:\/\/music\.apple\.com\/[a-z]{2}\/album\/[^\s"'<>]+$/.test(ap.url || '')) out.apple = { deep: ap.url.replace(/^https:/, 'music:'), web: ap.url };
+  return out;
+}
+function streamingLinks(query, compact, direct) {
   const q = encodeURIComponent(query);
+  const dl = _stDirect(direct);
   const links = [
     { label: "Spotify",
       icon: `<svg width="16" height="16" viewBox="0 0 168 168"><circle cx="84" cy="84" r="84" fill="#1DB954"/><path d="M120.7 116.4c-1.6 2.7-5.1 3.5-7.7 1.9-21.2-13-47.9-15.9-79.3-8.7-3 .7-6.1-1.2-6.8-4.2-.7-3 1.2-6.1 4.2-6.8 34.4-7.9 64-4.5 87.8 10.1 2.7 1.6 3.5 5.1 1.9 7.7zm10.2-22.8c-2 3.4-6.4 4.5-9.8 2.5-24.3-14.9-61.3-19.3-90-10.5-3.7 1.1-7.6-1-8.7-4.7-1.1-3.7 1-7.6 4.7-8.7 32.8-10 73.5-5.1 101.3 12 3.4 2 4.5 6.4 2.5 9.8zm.9-23.8c-29.1-17.3-77.2-18.9-105-10.5-4.5 1.4-9.2-1.2-10.5-5.6-1.4-4.5 1.2-9.2 5.6-10.5 31.9-9.7 84.9-7.8 118.4 12.1 4 2.4 5.4 7.6 3 11.6-2.4 4.1-7.6 5.4-11.6 3z" fill="white"/></svg>`,
-      deep: `spotify:search:${encodeURIComponent(query)}`, web: `https://open.spotify.com/search/${q}` },
+      deep: dl.spotify ? dl.spotify.deep : `spotify:search:${encodeURIComponent(query)}`, web: dl.spotify ? dl.spotify.web : `https://open.spotify.com/search/${q}`, album: !!dl.spotify },
     { label: "Apple Music",
       icon: `<svg width="16" height="16" viewBox="0 0 16 16"><defs><linearGradient id="apm2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f984a0"/><stop offset="100%" stop-color="#d3001a"/></linearGradient></defs><rect width="16" height="16" rx="3.5" fill="url(#apm2)"/><path fill-rule="evenodd" d="M10.9 2.5 6.13 3.46a.5.5 0 0 0-.46.49v5.95c0 .14-.01.27-.1.39-.1.11-.22.15-.35.18l-.31.06c-.5.1-.91.56-.91 1.1 0 .6.5 1.1 1.1 1.1.17 0 .34-.04.5-.12.43-.2.72-.64.72-1.13V5.2l3.83-.77v3.96c0 .14-.01.28-.1.39-.1.12-.22.15-.35.18l-.31.06c-.5.1-.91.56-.91 1.1 0 .6.5 1.1 1.1 1.1.17 0 .34-.04.5-.12.43-.2.72-.64.72-1.13V3.0a.5.5 0 0 0-.6-.49z" fill="white"/></svg>`,
-      deep: `music://music.apple.com/search?term=${q}`, web: `https://music.apple.com/search?term=${q}` },
+      deep: dl.apple ? dl.apple.deep : `music://music.apple.com/search?term=${q}`, web: dl.apple ? dl.apple.web : `https://music.apple.com/search?term=${q}`, album: !!dl.apple },
     { label: "YT Music",
       icon: `<svg width="16" height="16" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FF0000"/><path d="M21.6 7.2s-.2-1.4-.8-2c-.8-.8-1.7-.8-2.1-.9C16.2 4 12 4 12 4s-4.2 0-6.7.3c-.4.1-1.3.1-2.1.9-.6.6-.8 2-.8 2S2 8.8 2 10.4v1.9.14 1.6.2 3.2.2 3.2s.2 1.4.8 2c.8.8 1.8.8 2.3.8C7 18 12 18 12 18s4.2 0 6.7-.3c.4-.1 1.3-.1 2.1-.9.6-.6.8-2 .8-2s.2-1.6.2-3.2v-1.5c0-1.6-.2-3.2-.2-3.2zm-12.4 6.5V8.3l5.7 2.7-5.7 2.7z" fill="white"/></svg>`,
       deep: null, web: `https://music.youtube.com/search?q=${q}` }
@@ -9546,16 +9561,33 @@ function streamingLinks(query, compact) {
     return `<div style="display:flex;gap:7px;margin-top:8px">
       ${links.map(s => {
         const onclick = s.deep ? `openStreaming('${escapeJsAttr(s.deep)}','${escapeJsAttr(s.web)}')` : `window.open('${escapeJsAttr(s.web)}','_blank')`;
-        return `<button title="${s.label}" onclick="${onclick}" style="width:30px;height:30px;border-radius:${s.label==='Spotify'?'50%':'8px'};background:transparent;border:1px solid rgba(255,255,255,0.12);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:border-color .15s" onpointerenter="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.4)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.12)'}">${s.icon}</button>`;
+        return `<button title="${s.label}" data-st="${s.album ? 'album' : 'search'}" onclick="${onclick}" style="width:30px;height:30px;border-radius:${s.label==='Spotify'?'50%':'8px'};background:transparent;border:1px solid rgba(255,255,255,0.12);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:border-color .15s" onpointerenter="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.4)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.12)'}">${s.icon}</button>`;
       }).join("")}
     </div>`;
   }
   return `<div style="display:flex;gap:7px;margin-top:8px;flex-wrap:wrap">
     ${links.map(s => {
       const onclick = s.deep ? `openStreaming('${escapeJsAttr(s.deep)}','${escapeJsAttr(s.web)}')` : `window.open('${escapeJsAttr(s.web)}','_blank')`;
-      return `<button onclick="${onclick}" style="display:flex;align-items:center;gap:7px;padding:6px 13px;border-radius:20px;background:transparent;border:1px solid rgba(255,255,255,0.12);cursor:pointer;transition:border-color .15s" onpointerenter="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.4)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.12)'}">${s.icon}<span style="color:#ddd;font-size:11px;font-weight:500;white-space:nowrap">${s.label}</span></button>`;
+      return `<button data-st="${s.album ? 'album' : 'search'}" onclick="${onclick}" style="display:flex;align-items:center;gap:7px;padding:6px 13px;border-radius:20px;background:transparent;border:1px solid rgba(255,255,255,0.12);cursor:pointer;transition:border-color .15s" onpointerenter="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.4)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.12)'}">${s.icon}<span style="color:#ddd;font-size:11px;font-weight:500;white-space:nowrap">${s.label}</span></button>`;
     }).join("")}
   </div>`;
+}
+async function _loadSoundtrackLinks(d, gen) {
+  const key = d.type + ":" + d.tmdbID;
+  if (!d.Composer || !/^\d+$/.test(String(d.tmdbID || '')) || _stLinks.has(key)) return;
+  try {
+    const { data: { session } } = await sbClient.auth.getSession();
+    if (!session) return;
+    const res = await fetch(`${PROXY_URL}/soundtrack?type=${d.type === 'tv' ? 'tv' : 'movie'}&id=${d.tmdbID}`,
+      { headers: { "Authorization": "Bearer " + session.access_token } });
+    if (!res.ok) return;
+    const st = await res.json();
+    if (!st || !(st.spotify || st.apple)) return;
+    if (!st.partial) _stLinks.set(key, st);
+    if (gen !== _detailGen) return;            // открыли другой фильм или закрыли окно (#75)
+    const box = document.getElementById("detail-st");
+    if (box) box.innerHTML = streamingLinks(_soundtrackQuery(d), false, st);
+  } catch (e) { console.warn("[soundtrack]", e.message); }
 }
 function openStreaming(deepLink, webUrl) { if (/^(spotify:|music:\/\/|https:\/\/)/i.test(deepLink)) window.location.href = deepLink; setTimeout(() => { window.open(webUrl, "_blank"); }, 600); }
 

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Замер ссылок на саундтрек</title>
+<!--
+  Проверка прямых ссылок на альбом перед выпуском (Дафа, 1 дек: «2 да»). План и проходной балл записаны
+  до запуска в docs/soundtrack-search-2026-12-01.md: неверная прямая ссылка не больше чем у 1 из 60 в каждом
+  сервисе, прямая ссылка хотя бы у 42 из 60. Фильмы написаны здесь руками; номер TMDB находится поиском через
+  воркер по названию и году. На экран и в «Скопировать» идут номер TMDB и то, что вернули Spotify и Apple
+  (альбом, исполнитель, год), без данных TMDB. Около 60 запросов поиска и 60 к /soundtrack, подборки не тратит.
+-->
+<style>
+  html { -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #0e081c; color: #e8e8ee; font: 15px/1.45 -apple-system, BlinkMacSystemFont, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  p { color: #a7a3b8; margin: 0 0 14px; }
+  button { display: inline-flex; align-items: center; justify-content: center; font: inherit; line-height: 1;
+    padding: .7em 1.2em; box-sizing: border-box; -webkit-appearance: none; appearance: none; border: 0;
+    border-radius: 10px; background: #f5c518; color: #0e081c; font-weight: 600; cursor: pointer;
+    text-box: trim-both cap alphabetic; min-height: 44px; -webkit-user-select: none; user-select: none; }
+  button[disabled] { opacity: .5; cursor: default; }
+  button.ghost { background: #2a2140; color: #e8e8ee; }
+  #status { margin: 14px 0; font-weight: 600; }
+  .wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: start; padding: 6px 8px; border-bottom: 1px solid #2a2140; vertical-align: top; }
+  td.n { font-variant-numeric: tabular-nums; }
+  a { color: #f5c518; }
+  .none { color: #6f6a82; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Замер прямых ссылок на саундтрек</h1>
+  <p>60 фильмов: для каждого - какой альбом нашли Spotify и Apple Music. Пусто - кнопка останется поиском. Около 120 запросов через воркер, подборки не тратятся, 1-2 минуты.</p>
+  <button id="go">Начать</button>
+  <button id="copy" class="ghost" disabled>Скопировать итог</button>
+  <div id="status"></div>
+  <div class="wrap"><table id="out" hidden><thead><tr><th>#</th><th>фильм</th><th>TMDB</th><th>Spotify</th><th>Apple Music</th></tr></thead><tbody></tbody></table></div>
+</main>
+<script src="/supabase.js?v=2.112.4"></script>
+<script>
+const SB_URL = "https://ubjafkxdybiwgcupassu.supabase.co";
+const SB_KEY = "sb_publishable_Ep9kQs8XcfgUoK2ACiIo8w_CLDGkZJf";
+const PROXY = "https://movie-night-proxy.dafa4me.workers.dev";
+// [название, год, тип] - те же 60, что в docs/soundtrack-search-2026-12-01.md, в том же порядке.
+const F = [
+  ["Interstellar", 2014], ["Le Fabuleux Destin d'Amélie Poulain", 2001], ["千と千尋の神隠し", 2001], ["기생충", 2019],
+  ["Сталкер", 1979], ["The Godfather", 1972], ["Il buono, il brutto, il cattivo", 1966], ["Arrival", 2016],
+  ["La La Land", 2016], ["Drive", 2011], ["Мимино", 1977], ["The Grand Budapest Hotel", 2014],
+  ["Oppenheimer", 2023], ["Nuovo Cinema Paradiso", 1988], ["Москва слезам не верит", 1980], ["El laberinto del fauno", 2006],
+  ["Das Leben der Anderen", 2006], ["Брат", 1997], ["Dune", 2021], ["花樣年華", 2000],
+  ["The Dark Knight", 2008], ["Inception", 2010], ["Star Wars", 1977], ["Jaws", 1975],
+  ["Schindler's List", 1993], ["The Lord of the Rings: The Fellowship of the Ring", 2001], ["Titanic", 1997], ["Gladiator", 2000],
+  ["Psycho", 1960], ["Taxi Driver", 1976], ["C'era una volta il West", 1968], ["Moonlight", 2016],
+  ["Everything Everywhere All at Once", 2022], ["Poor Things", 2023], ["The Shape of Water", 2017], ["Joker", 2019],
+  ["Twin Peaks", 1990, "tv"], ["Stranger Things", 2016, "tv"], ["Succession", 2018, "tv"], ["ハウルの動く城", 2004],
+  ["となりのトトロ", 1988], ["올드보이", 2003], ["重慶森林", 1994], ["Amores perros", 2000],
+  ["Brokeback Mountain", 2005], ["Les Parapluies de Cherbourg", 1964], ["Il postino", 1994], ["Lola rennt", 1998],
+  ["Good Bye Lenin!", 2003], ["Солярис", 1972], ["Ирония судьбы, или С лёгким паром!", 1975], ["Служебный роман", 1977],
+  ["Тіні забутих предків", 1965], ["Левиафан", 2014], ["Up", 2009], ["Coco", 2017],
+  ["Spider-Man: Into the Spider-Verse", 2018], ["The Social Network", 2010], ["Her", 2013], ["Barbie", 2023],
+];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const $ = id => document.getElementById(id);
+let token = null, report = "";
+
+async function get(url) {
+  const res = await fetch(url, { headers: { accept: "application/json", Authorization: "Bearer " + token } });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const e = new Error(url.replace(PROXY, "").split("?")[0] + " ответил " + res.status);
+    // Вход устарел или кончилась дневная квота: остальные 59 строк дали бы тот же отказ.
+    e.fatal = res.status === 401 || res.status === 429;
+    throw e;
+  }
+  return body;
+}
+async function tmdbId(title, year, type) {
+  const yk = type === "tv" ? "first_air_date_year" : "year";
+  const body = await get(`${PROXY}/tmdb/search/${type}?query=${encodeURIComponent(title)}&${yk}=${year}&include_adult=false&page=1`);
+  const rs = body.results || [];
+  const exact = rs.find(r => String(r.release_date || r.first_air_date || "").startsWith(String(year)));
+  return (exact || rs[0] || {}).id || null;
+}
+const cell = a => a ? `${a.name} - ${a.artist || "?"} (${a.year || "?"})` : "";
+
+$("go").onclick = async () => {
+  $("go").disabled = true;
+  try {
+    const sb = window.supabase.createClient(SB_URL, SB_KEY);
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { $("status").textContent = "Нет входа. Войдите в cinemail.app/test-1/ и откройте эту страницу снова."; $("go").disabled = false; return; }
+    token = session.access_token;
+    const tb = $("out").tBodies[0]; tb.innerHTML = ""; $("out").hidden = false;
+    const lines = []; let sp = 0, ap = 0, part = 0;
+    for (let i = 0; i < F.length; i++) {
+      const [title, year, type = "movie"] = F[i];
+      let id = null, st = null, err = "";
+      try {
+        id = await tmdbId(title, year, type);
+        if (id) st = await get(`${PROXY}/soundtrack?type=${type}&id=${id}`);
+      } catch (e) { if (e.fatal) throw e; err = e.message; }
+      if (st && st.spotify) sp++;
+      if (st && st.apple) ap++;
+      if (st && st.partial) part++;
+      const tr = document.createElement("tr");
+      const td = (text, url) => { const c = document.createElement("td"); if (url) { const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = text; c.appendChild(a); } else { c.textContent = text; } return c; };
+      tr.appendChild(td(String(i + 1))); tr.appendChild(td(`${title} (${year})`)); tr.appendChild(td(id ? String(id) : (err || "не найден")));
+      const s1 = td(cell(st && st.spotify), st && st.spotify && st.spotify.url); if (!(st && st.spotify)) s1.className = "none";
+      const s2 = td(cell(st && st.apple), st && st.apple && st.apple.url); if (!(st && st.apple)) s2.className = "none";
+      tr.appendChild(s1); tr.appendChild(s2); tb.appendChild(tr);
+      lines.push(`${i + 1} | ${title} (${year}) | tmdb ${id || err || "-"} | S: ${cell(st && st.spotify) || "-"} | A: ${cell(st && st.apple) || "-"}${st && st.partial ? " | неполный" : ""}`);
+      $("status").textContent = `Идёт: ${i + 1} из ${F.length}`;
+      await sleep(150);
+    }
+    const head = `Замер ссылок ${new Date().toISOString().slice(0, 16)}Z: прямая ссылка Spotify ${sp}/60, Apple ${ap}/60` + (part ? `, неполных ответов ${part} (сервис без ключа или с ошибкой)` : "");
+    $("status").textContent = head + ". Проходной: прямая хотя бы у 42, неверных не больше 1 (проверяется по строкам).";
+    report = [head, ...lines].join("\n");
+    $("copy").disabled = false;
+  } catch (e) {
+    $("status").textContent = "Остановлено: " + e.message;
+  }
+  $("go").disabled = false;
+};
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(report); $("copy").textContent = "Скопировано"; }
+  catch (e) { $("status").textContent = report; }
+};
+</script>
+</body>
+</html>
