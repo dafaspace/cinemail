@@ -3306,7 +3306,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.40-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.41-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -6542,7 +6542,8 @@ async function onSignedIn(user) {
 // ссылки на политику в окне аккаунта стоит «обновлена 19 окт», пока человек её не откроет.
 // Аккаунт, созданный позже, уже получил новую политику при регистрации. Раз на устройство, без сети.
 // 3 нояб: анонимный счётчик карточек без описания на языке интерфейса (_notePlotFallback).
-const PRIVACY_VER = '2026-11-03';
+// 1 дек (перенос): поправки 10 нояб, push-токен (#5, #125) и удаление аккаунта (#129).
+const PRIVACY_VER = '2026-12-01';
 let _privacyMark = false;
 function _privacyNotice(user) {
   try {
