@@ -36,7 +36,7 @@
 <body>
 <main>
   <h1>Замер прямых ссылок на саундтрек</h1>
-  <p>60 фильмов: для каждого - какой альбом нашли Spotify и Apple Music. Пусто - кнопка останется поиском. Около 120 запросов через воркер, подборки не тратятся, 1-2 минуты.</p>
+  <p>80 фильмов (61-80 - новые, на них проверка строже): для каждого - какой альбом нашли Spotify и Apple Music. [штрихкод] - альбом взят по штрихкоду из другого сервиса. Пусто - кнопка останется поиском. Около 160 запросов через воркер, подборки не тратятся, 1-2 минуты.</p>
   <button id="go">Начать</button>
   <button id="copy" class="ghost" disabled>Скопировать итог</button>
   <div id="status"></div>
@@ -47,7 +47,7 @@
 const SB_URL = "https://ubjafkxdybiwgcupassu.supabase.co";
 const SB_KEY = "sb_publishable_Ep9kQs8XcfgUoK2ACiIo8w_CLDGkZJf";
 const PROXY = "https://movie-night-proxy.dafa4me.workers.dev";
-// [название, год, тип] - те же 60, что в docs/soundtrack-search-2026-12-01.md, в том же порядке.
+// [название, год, тип] - те же 80, что в docs/soundtrack-search-2026-12-01.md, в том же порядке.
 const F = [
   ["Interstellar", 2014], ["Le Fabuleux Destin d'Amélie Poulain", 2001], ["千と千尋の神隠し", 2001], ["기생충", 2019],
   ["Сталкер", 1979], ["The Godfather", 1972], ["Il buono, il brutto, il cattivo", 1966], ["Arrival", 2016],
@@ -64,6 +64,12 @@ const F = [
   ["Good Bye Lenin!", 2003], ["Солярис", 1972], ["Ирония судьбы, или С лёгким паром!", 1975], ["Служебный роман", 1977],
   ["Тіні забутих предків", 1965], ["Левиафан", 2014], ["Up", 2009], ["Coco", 2017],
   ["Spider-Man: Into the Spider-Verse", 2018], ["The Social Network", 2010], ["Her", 2013], ["Barbie", 2023],
+  // 61-80: новые 20 (2 дек), выбраны до любого запуска на них; проверка альбома менялась после первых 60.
+  ["The Matrix", 1999], ["Toy Story", 1995], ["Back to the Future", 1985], ["Alien", 1979],
+  ["Harry Potter and the Philosopher's Stone", 2001], ["Jurassic Park", 1993], ["Pirates of the Caribbean: The Curse of the Black Pearl", 2003], ["Mad Max: Fury Road", 2015],
+  ["Black Panther", 2018], ["臥虎藏龍", 2000], ["La vita è bella", 1997], ["Le Mépris", 1963],
+  ["Requiem for a Dream", 2000], ["Kill Bill: Vol. 1", 2003], ["Кин-дза-дза!", 1986], ["Белое солнце пустыни", 1970],
+  ["七人の侍", 1954], ["もののけ姫", 1997], ["아가씨", 2016], ["Game of Thrones", 2011, "tv"],
 ];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const $ = id => document.getElementById(id);
@@ -87,7 +93,7 @@ async function tmdbId(title, year, type) {
   const exact = rs.find(r => String(r.release_date || r.first_air_date || "").startsWith(String(year)));
   return (exact || rs[0] || {}).id || null;
 }
-const cell = a => a ? `${a.name} - ${a.artist || "?"} (${a.year || "?"})` : "";
+const cell = a => a ? `${a.name} - ${a.artist || "?"} (${a.year || "?"})${a.via === "upc" ? " [штрихкод]" : ""}` : "";
 
 $("go").onclick = async () => {
   $("go").disabled = true;
@@ -97,7 +103,7 @@ $("go").onclick = async () => {
     if (!session) { $("status").textContent = "Нет входа. Войдите в cinemail.app/test-1/ и откройте эту страницу снова."; $("go").disabled = false; return; }
     token = session.access_token;
     const tb = $("out").tBodies[0]; tb.innerHTML = ""; $("out").hidden = false;
-    const lines = []; let sp = 0, ap = 0, part = 0;
+    const lines = []; const cnt = [{ sp: 0, ap: 0 }, { sp: 0, ap: 0 }]; let part = 0, spU = 0, apU = 0;
     for (let i = 0; i < F.length; i++) {
       const [title, year, type = "movie"] = F[i];
       let id = null, st = null, err = "";
@@ -105,9 +111,12 @@ $("go").onclick = async () => {
         id = await tmdbId(title, year, type);
         if (id) st = await get(`${PROXY}/soundtrack?type=${type}&id=${id}`);
       } catch (e) { if (e.fatal) throw e; err = e.message; }
-      if (st && st.spotify) sp++;
-      if (st && st.apple) ap++;
+      const g = cnt[i < 60 ? 0 : 1];
+      if (st && st.spotify) g.sp++;
+      if (st && st.apple) g.ap++;
       if (st && st.partial) part++;
+      if (st && st.spotify && st.spotify.via === "upc") spU++;
+      if (st && st.apple && st.apple.via === "upc") apU++;
       const tr = document.createElement("tr");
       const td = (text, url) => { const c = document.createElement("td"); if (url) { const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = text; c.appendChild(a); } else { c.textContent = text; } return c; };
       tr.appendChild(td(String(i + 1))); tr.appendChild(td(`${title} (${year})`)); tr.appendChild(td(id ? String(id) : (err || "не найден")));
@@ -118,8 +127,8 @@ $("go").onclick = async () => {
       $("status").textContent = `Идёт: ${i + 1} из ${F.length}`;
       await sleep(150);
     }
-    const head = `Замер ссылок ${new Date().toISOString().slice(0, 16)}Z: прямая ссылка Spotify ${sp}/60, Apple ${ap}/60` + (part ? `, неполных ответов ${part} (сервис без ключа или с ошибкой)` : "");
-    $("status").textContent = head + ". Проходной: прямая хотя бы у 42, неверных не больше 1 (проверяется по строкам).";
+    const head = `Замер ссылок ${new Date().toISOString().slice(0, 16)}Z: 1-60 - Spotify ${cnt[0].sp}/60, Apple ${cnt[0].ap}/60; 61-80 - Spotify ${cnt[1].sp}/20, Apple ${cnt[1].ap}/20; по штрихкоду Spotify ${spU}, Apple ${apU}` + (part ? `; неполных ответов ${part} (сервис без ключа или с ошибкой)` : "");
+    $("status").textContent = head + ". Проходной: 1-60 - прямая хотя бы у 42, неверных не больше 1; 61-80 - прямая хотя бы у 14, неверных 0 (неверные - по строкам).";
     report = [head, ...lines].join("\n");
     $("copy").disabled = false;
   } catch (e) {
