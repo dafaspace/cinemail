@@ -37,7 +37,7 @@
 <body>
 <main>
   <h1>Замер прямых ссылок на саундтрек</h1>
-  <p>«Начать» - 100 новых фильмов (181-280), проверка на них: какой альбом нашли Spotify и Apple Music. [wikidata] - альбом из Wikidata, [штрихкод] - по штрихкоду из другого сервиса. Пусто - кнопка останется поиском. Подборки не тратятся, около 5 минут; неполные ответы в конце спрашиваются ещё раз. «Рабочий набор» - фильмы 1-180, около 8 минут.</p>
+  <p>«Начать» - 100 новых фильмов (181-280), проверка на них: какой альбом нашли Spotify и Apple Music. [wikidata] - альбом из Wikidata, [штрихкод] - по штрихкоду из другого сервиса. Пусто - кнопка останется поиском. Подборки не тратятся, около 10 минут; неполные ответы в конце спрашиваются ещё раз. Если Spotify ограничил запросы, замер остановится и скажет, когда запустить снова. «Рабочий набор» - фильмы 1-180, около 8 минут.</p>
   <button id="go">Начать</button>
   <button id="work" class="ghost">Рабочий набор</button>
   <button id="copy" class="ghost" disabled>Скопировать итог</button>
@@ -179,8 +179,16 @@ async function runSet(groups, note) {
     for (let n = 0; n < idx.length; n++) {
       const r = await one(idx[n]);
       res.set(r.i, r); const tr = row(r); trs.set(r.i, tr); tb.appendChild(tr);
+      // Spotify в штрафе (воркер v4.1 сообщает срок): дальше замер бессмыслен, неполные строки не кэшируются.
+      const m = r.st && r.st.why && /spotify (?:blocked (\d+) s|.*retry after (\d+) s)/.exec(r.st.why);
+      const left = m ? +(m[1] || m[2]) : 0;
+      if (left > 120) {
+        const at = new Date(Date.now() + left * 1000);
+        $("status").textContent = `Spotify ограничил запросы ещё на ${Math.ceil(left / 60)} мин, до ${at.toLocaleTimeString().slice(0, 5)}. Замер остановлен на ${n + 1} из ${idx.length}: запустите его после этого времени.`;
+        return;
+      }
       $("status").textContent = `Идёт: ${n + 1} из ${idx.length}`;
-      await sleep(1500);   // лимит Spotify (3 дек: неполные ответы в конце прогона при паузе 400 мс)
+      await sleep(4000);   // лимит Spotify (3 дек: при паузе 400 и 1500 мс Spotify отвечал 429 часами)
     }
     // Неполные - ещё раз, после паузы: полный ответ из кэша придёт сразу.
     const again = idx.filter(i => res.get(i).st && res.get(i).st.partial);
