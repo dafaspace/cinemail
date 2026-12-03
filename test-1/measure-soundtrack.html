@@ -7,8 +7,9 @@
 <title>Замер ссылок на саундтрек</title>
 <!--
   Проверка прямых ссылок на альбом перед выпуском (Дафа, 1 дек: «2 да»). План и проходной балл записаны
-  до запуска в docs/soundtrack-search-2026-12-01.md. С 3 дек проверка - на 100 новых фильмах (81-180): неверная
-  прямая ссылка не больше чем у 1 из 100 в каждом сервисе, прямая хотя бы у 70. Фильмы 1-80 - рабочий набор.
+  до запуска в docs/soundtrack-search-2026-12-01.md. С 3 дек (воркер v4) проверка - на 100 новых фильмах
+  (181-280): неверная прямая ссылка не больше чем у 1 из 100 в каждом сервисе, прямая хотя бы у 70.
+  Фильмы 1-180 - рабочий набор: правила подгонялись по ним, это не доказательство.
   Фильмы написаны здесь руками; номер TMDB находится поиском через воркер по названию и году. На экран и в
   «Скопировать» идут номер TMDB и то, что вернули Spotify и Apple (альбом, исполнитель, год), без данных TMDB.
 -->
@@ -36,8 +37,9 @@
 <body>
 <main>
   <h1>Замер прямых ссылок на саундтрек</h1>
-  <p>180 фильмов (81-180 - новые, проверка на них): для каждого - какой альбом нашли Spotify и Apple Music. [wikidata] - альбом из Wikidata, [штрихкод] - по штрихкоду из другого сервиса. Пусто - кнопка останется поиском. Около 360 запросов через воркер, подборки не тратятся, 3-5 минут.</p>
+  <p>«Начать» - 100 новых фильмов (181-280), проверка на них: какой альбом нашли Spotify и Apple Music. [wikidata] - альбом из Wikidata, [штрихкод] - по штрихкоду из другого сервиса. Пусто - кнопка останется поиском. Подборки не тратятся, около 5 минут; неполные ответы в конце спрашиваются ещё раз. «Рабочий набор» - фильмы 1-180, около 8 минут.</p>
   <button id="go">Начать</button>
+  <button id="work" class="ghost">Рабочий набор</button>
   <button id="copy" class="ghost" disabled>Скопировать итог</button>
   <div id="status"></div>
   <div class="wrap"><table id="out" hidden><thead><tr><th>#</th><th>фильм</th><th>TMDB</th><th>Spotify</th><th>Apple Music</th></tr></thead><tbody></tbody></table></div>
@@ -47,7 +49,7 @@
 const SB_URL = "https://ubjafkxdybiwgcupassu.supabase.co";
 const SB_KEY = "sb_publishable_Ep9kQs8XcfgUoK2ACiIo8w_CLDGkZJf";
 const PROXY = "https://movie-night-proxy.dafa4me.workers.dev";
-// [название, год, тип] - те же 180, что в docs/soundtrack-search-2026-12-01.md, в том же порядке.
+// [название, год, тип] - те же 280, что в docs/soundtrack-search-2026-12-01.md, в том же порядке.
 const F = [
   ["Interstellar", 2014], ["Le Fabuleux Destin d'Amélie Poulain", 2001], ["千と千尋の神隠し", 2001], ["기생충", 2019],
   ["Сталкер", 1979], ["The Godfather", 1972], ["Il buono, il brutto, il cattivo", 1966], ["Arrival", 2016],
@@ -91,6 +93,27 @@ const F = [
   ["羅生門", 1950], ["Breaking Bad", 2008, "tv"], ["The Sopranos", 1999, "tv"], ["Westworld", 2016, "tv"], ["The Mandalorian", 2019, "tv"],
   ["Chernobyl", 2019, "tv"], ["Dark", 2017, "tv"], ["오징어 게임", 2021, "tv"], ["Mad Men", 2007, "tv"], ["The Last of Us", 2023, "tv"],
   ["Severance", 2022, "tv"], ["Koyaanisqatsi", 1982], ["Searching for Sugar Man", 2012], ["Nomadland", 2020], ["Les Triplettes de Belleville", 2003],
+  // 181-280: 100 новых для воркера v4 (Дафа, 3 дек: «согласен со всем»), записаны до любого запуска на них.
+  ["The Godfather Part II", 1974], ["Blade Runner", 1982], ["Blade Runner 2049", 2017], ["The Silence of the Lambs", 1991], ["Saving Private Ryan", 1998],
+  ["The Prestige", 2006], ["No Country for Old Men", 2007], ["There Will Be Blood", 2007], ["The Revenant", 2015], ["Inglourious Basterds", 2009],
+  ["Django Unchained", 2012], ["Once Upon a Time... in Hollywood", 2019], ["The Departed", 2006], ["The Wolf of Wall Street", 2013], ["Dunkirk", 2017],
+  ["Se7en", 1995], ["The Truman Show", 1998], ["Spider-Man: No Way Home", 2021], ["Iron Man", 2008], ["Mission: Impossible - Fallout", 2018],
+  ["John Wick", 2014], ["Rocketman", 2019], ["Elvis", 2022], ["Dirty Dancing", 1987], ["Saturday Night Fever", 1977],
+  ["Chicago", 2002], ["The Phantom of the Opera", 2004], ["Purple Rain", 1984], ["Guardians of the Galaxy Vol. 2", 2017], ["Baby Driver", 2017],
+  ["8 Mile", 2002], ["Wicked", 2024], ["Citizen Kane", 1941], ["Gone with the Wind", 1939], ["The Wizard of Oz", 1939],
+  ["Some Like It Hot", 1959], ["North by Northwest", 1959], ["Ben-Hur", 1959], ["Rear Window", 1954], ["The Third Man", 1949],
+  ["Roman Holiday", 1953], ["Mary Poppins", 1964], ["Per un pugno di dollari", 1964], ["Inside Out", 2015], ["Finding Nemo", 2003],
+  ["How to Train Your Dragon", 2010], ["Beauty and the Beast", 1991], ["Aladdin", 1992], ["魔女の宅急便", 1989], ["パプリカ", 2006],
+  ["火垂るの墓", 1988], ["Spider-Man: Across the Spider-Verse", 2023], ["Soul", 2020], ["La Haine", 1995], ["Les Choristes", 2004],
+  ["The Artist", 2011], ["Y tu mamá también", 2001], ["Hable con ella", 2002], ["Jules et Jim", 1962], ["Les Quatre Cents Coups", 1959],
+  ["La strada", 1954], ["Ladri di biciclette", 1948], ["Das weiße Band", 2009], ["Persona", 1966], ["Druk", 2020],
+  ["Jagten", 2012], ["Операция «Ы» и другие приключения Шурика", 1965], ["Кавказская пленница, или Новые приключения Шурика", 1967], ["Джентльмены удачи", 1971], ["Семнадцать мгновений весны", 1973, "tv"],
+  ["Покровские ворота", 1982], ["Иваново детство", 1962], ["Зеркало", 1975], ["Андрей Рублёв", 1966], ["Мастер и Маргарита", 2024],
+  ["Легенда №17", 2013], ["გიორგობისთვე", 1966], ["Кіборги", 2017], ["万引き家族", 2018], ["ドライブ・マイ・カー", 2021],
+  ["おくりびと", 2008], ["2046", 2004], ["無間道", 2002], ["괴물", 2006], ["버닝", 2018],
+  ["Lagaan", 2001], ["Devdas", 2002], ["Baahubali: The Beginning", 2015], ["大红灯笼高高挂", 1991], ["Friends", 1994, "tv"],
+  ["The Office", 2005, "tv"], ["Sherlock", 2010, "tv"], ["The Crown", 2016, "tv"], ["House of the Dragon", 2022, "tv"], ["Wednesday", 2022, "tv"],
+  ["Peaky Blinders", 2013, "tv"], ["Arcane", 2021, "tv"], ["Baraka", 1992], ["Amy", 2015], ["Stop Making Sense", 1984],
 ];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const $ = id => document.getElementById(id);
@@ -120,50 +143,77 @@ async function tmdbId(title, year, type) {
 const VIA = { upc: " [штрихкод]", wikidata: " [wikidata]" };
 const cell = a => a ? `${a.name} - ${a.artist || "?"} (${a.year || "?"})${VIA[a.via] || ""}` : "";
 
-$("go").onclick = async () => {
-  $("go").disabled = true;
+// Один фильм: номер TMDB и ответ /soundtrack. Фатальная ошибка (вход, дневная квота) останавливает прогон.
+async function one(i) {
+  const [title, year, type = "movie"] = F[i];
+  let id = null, st = null, err = "";
+  try {
+    id = await tmdbId(title, year, type);
+    if (id) st = await get(`${PROXY}/soundtrack?type=${type}&id=${id}`);
+  } catch (e) { if (e.fatal) throw e; err = e.message; }
+  return { i, title, year, id, st, err };
+}
+function row(r) {
+  const { i, title, year, id, st, err } = r;
+  const tr = document.createElement("tr");
+  const td = (text, url) => { const c = document.createElement("td"); if (url) { const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = text; c.appendChild(a); } else { c.textContent = text; } return c; };
+  tr.appendChild(td(String(i + 1))); tr.appendChild(td(`${title} (${year})`)); tr.appendChild(td(id ? String(id) : (err || "не найден")));
+  const s1 = td(cell(st && st.spotify), st && st.spotify && st.spotify.url); if (!(st && st.spotify)) s1.className = "none";
+  const s2 = td(cell(st && st.apple), st && st.apple && st.apple.url); if (!(st && st.apple)) s2.className = "none";
+  tr.appendChild(s1); tr.appendChild(s2);
+  return tr;
+}
+const line = ({ i, title, year, id, st, err }) => `${i + 1} | ${title} (${year}) | tmdb ${id || err || "-"} | S: ${cell(st && st.spotify) || "-"} | A: ${cell(st && st.apple) || "-"}${st && st.partial ? " | неполный" + (st.why ? " (" + st.why + ")" : "") : ""}${st && st.spUpc ? " | штрихкод Spotify: " + (st.spUpc === "yes" ? "есть" : "нет") : ""}`;
+
+// groups: [[подпись, от, до]] - номера с нуля, «до» не входит. Первая группа - главная строка итога.
+async function runSet(groups, note) {
+  $("go").disabled = $("work").disabled = true; $("copy").disabled = true; $("copy").textContent = "Скопировать итог";
   try {
     const sb = window.supabase.createClient(SB_URL, SB_KEY);
     const { data: { session } } = await sb.auth.getSession();
-    if (!session) { $("status").textContent = "Нет входа. Войдите в cinemail.app/test-1/ и откройте эту страницу снова."; $("go").disabled = false; return; }
+    if (!session) { $("status").textContent = "Нет входа. Войдите в cinemail.app/test-1/ и откройте эту страницу снова."; return; }
     token = session.access_token;
     const tb = $("out").tBodies[0]; tb.innerHTML = ""; $("out").hidden = false;
-    const lines = []; const cnt = [{ sp: 0, ap: 0 }, { sp: 0, ap: 0 }, { sp: 0, ap: 0 }]; let part = 0, spU = 0, apU = 0, spW = 0, apW = 0, noUpc = 0;
-    for (let i = 0; i < F.length; i++) {
-      const [title, year, type = "movie"] = F[i];
-      let id = null, st = null, err = "";
-      try {
-        id = await tmdbId(title, year, type);
-        if (id) st = await get(`${PROXY}/soundtrack?type=${type}&id=${id}`);
-      } catch (e) { if (e.fatal) throw e; err = e.message; }
-      const g = cnt[i < 60 ? 0 : i < 80 ? 1 : 2];
-      if (st && st.spotify) g.sp++;
-      if (st && st.apple) g.ap++;
-      if (st && st.partial) part++;
-      if (st && st.spotify && st.spotify.via === "upc") spU++;
-      if (st && st.apple && st.apple.via === "upc") apU++;
-      if (st && st.spotify && st.spotify.via === "wikidata") spW++;
-      if (st && st.apple && st.apple.via === "wikidata") apW++;
-      if (st && st.spUpc === "no") noUpc++;
-      const tr = document.createElement("tr");
-      const td = (text, url) => { const c = document.createElement("td"); if (url) { const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = text; c.appendChild(a); } else { c.textContent = text; } return c; };
-      tr.appendChild(td(String(i + 1))); tr.appendChild(td(`${title} (${year})`)); tr.appendChild(td(id ? String(id) : (err || "не найден")));
-      const s1 = td(cell(st && st.spotify), st && st.spotify && st.spotify.url); if (!(st && st.spotify)) s1.className = "none";
-      const s2 = td(cell(st && st.apple), st && st.apple && st.apple.url); if (!(st && st.apple)) s2.className = "none";
-      tr.appendChild(s1); tr.appendChild(s2); tb.appendChild(tr);
-      lines.push(`${i + 1} | ${title} (${year}) | tmdb ${id || err || "-"} | S: ${cell(st && st.spotify) || "-"} | A: ${cell(st && st.apple) || "-"}${st && st.partial ? " | неполный" : ""}${st && st.spUpc ? " | штрихкод Spotify: " + (st.spUpc === "yes" ? "есть" : "нет") : ""}`);
-      $("status").textContent = `Идёт: ${i + 1} из ${F.length}`;
-      await sleep(400);
+    const idx = groups.flatMap(([, a, b]) => Array.from({ length: b - a }, (_, k) => a + k));
+    const res = new Map(), trs = new Map();
+    for (let n = 0; n < idx.length; n++) {
+      const r = await one(idx[n]);
+      res.set(r.i, r); const tr = row(r); trs.set(r.i, tr); tb.appendChild(tr);
+      $("status").textContent = `Идёт: ${n + 1} из ${idx.length}`;
+      await sleep(1500);   // лимит Spotify (3 дек: неполные ответы в конце прогона при паузе 400 мс)
     }
-    const head = `Замер ссылок ${new Date().toISOString().slice(0, 16)}Z: 81-180 - Spotify ${cnt[2].sp}/100, Apple ${cnt[2].ap}/100; 1-60 - Spotify ${cnt[0].sp}/60, Apple ${cnt[0].ap}/60; 61-80 - Spotify ${cnt[1].sp}/20, Apple ${cnt[1].ap}/20; из Wikidata Spotify ${spW}, Apple ${apW}; по штрихкоду Spotify ${spU}, Apple ${apU}; Spotify без штрихкода ${noUpc}` + (part ? `; неполных ответов ${part} (сервис без ключа или с ошибкой)` : "");
-    $("status").textContent = head + ". Проходной на 81-180, по каждому сервису: неверных не больше 1, прямая хотя бы у 70 (неверные - по строкам). 1-80 - рабочий набор, не доказательство.";
-    report = [head, ...lines].join("\n");
+    // Неполные - ещё раз, после паузы: полный ответ из кэша придёт сразу.
+    const again = idx.filter(i => res.get(i).st && res.get(i).st.partial);
+    if (again.length) {
+      for (let s = 30; s > 0; s--) { $("status").textContent = `Неполных ${again.length}, повтор через ${s} с`; await sleep(1000); }
+      for (let n = 0; n < again.length; n++) {
+        const r = await one(again[n]);
+        res.set(r.i, r); const tr = row(r); trs.get(r.i).replaceWith(tr); trs.set(r.i, tr);
+        $("status").textContent = `Повтор: ${n + 1} из ${again.length}`;
+        await sleep(3000);
+      }
+    }
+    const all = idx.map(i => res.get(i));
+    const n = f => all.filter(r => r.st && f(r.st)).length;
+    const per = groups.map(([label, a, b]) => {
+      const g = all.filter(r => r.i >= a && r.i < b);
+      return `${label} - Spotify ${g.filter(r => r.st && r.st.spotify).length}/${b - a}, Apple ${g.filter(r => r.st && r.st.apple).length}/${b - a}`;
+    }).join("; ");
+    const part = n(st => st.partial);
+    const head = `Замер ссылок ${new Date().toISOString().slice(0, 16)}Z: ${per}; из Wikidata Spotify ${n(st => st.spotify && st.spotify.via === "wikidata")}, Apple ${n(st => st.apple && st.apple.via === "wikidata")}; по штрихкоду Spotify ${n(st => st.spotify && st.spotify.via === "upc")}, Apple ${n(st => st.apple && st.apple.via === "upc")}; Spotify без штрихкода ${n(st => st.spUpc === "no")}` + (part ? `; неполных после повтора ${part}` : "");
+    $("status").textContent = head + ". " + note;
+    report = [head, ...all.map(line)].join("\n");
     $("copy").disabled = false;
   } catch (e) {
     $("status").textContent = "Остановлено: " + e.message;
+  } finally {
+    $("go").disabled = $("work").disabled = false;
   }
-  $("go").disabled = false;
-};
+}
+$("go").onclick = () => runSet([["181-280", 180, 280]],
+  "Проходной на 181-280, по каждому сервису: неверных не больше 1, прямая хотя бы у 70 (неверные - по строкам).");
+$("work").onclick = () => runSet([["1-60", 0, 60], ["61-80", 60, 80], ["81-180", 80, 180]],
+  "1-180 - рабочий набор, правила подгонялись по нему: это не доказательство.");
 $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText(report); $("copy").textContent = "Скопировано"; }
   catch (e) { $("status").textContent = report; }
