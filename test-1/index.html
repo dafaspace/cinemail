@@ -1987,11 +1987,12 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
   animation: ob-pulse-y 2s ease-in-out infinite;
 }
 .ob-mock-stream-btn {
-  width: 28px; height: 28px; border-radius: 7px;
+  width: 34px; height: 34px; border-radius: 8px; color: #ddd;
   display: flex; align-items: center; justify-content: center;
   background: transparent; border: 1px solid rgba(255,255,255,0.12);
 }
 .ob-mock-stream-btn.spotify { border-radius: 50%; }
+.ob-mock-stream-btn [data-mark] { display: flex; }
 .ob-mock-section-label {
   font-size: 10px; color: var(--muted);
   letter-spacing: 0.5px; text-transform: uppercase;
@@ -2594,13 +2595,13 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div class="crew-val" style="margin-bottom:8px">Bernard Herrmann</div>
         <div class="ob-mock-stream-row">
           <div class="ob-mock-stream-btn spotify">
-            <svg width="16" height="16" viewBox="0 0 168 168"><circle cx="84" cy="84" r="84" fill="#1DB954"/><path d="M120.7 116.4c-1.6 2.7-5.1 3.5-7.7 1.9-21.2-13-47.9-15.9-79.3-8.7-3 .7-6.1-1.2-6.8-4.2-.7-3 1.2-6.1 4.2-6.8 34.4-7.9 64-4.5 87.8 10.1 2.7 1.6 3.5 5.1 1.9 7.7zm10.2-22.8c-2 3.4-6.4 4.5-9.8 2.5-24.3-14.9-61.3-19.3-90-10.5-3.7 1.1-7.6-1-8.7-4.7-1.1-3.7 1-7.6 4.7-8.7 32.8-10 73.5-5.1 101.3 12 3.4 2 4.5 6.4 2.5 9.8zm.9-23.8c-29.1-17.3-77.2-18.9-105-10.5-4.5 1.4-9.2-1.2-10.5-5.6-1.4-4.5 1.2-9.2 5.6-10.5 31.9-9.7 84.9-7.8 118.4 12.1 4 2.4 5.4 7.6 3 11.6-2.4 4.1-7.6 5.4-11.6 3z" fill="white"/></svg>
+            <span data-mark="spotify" data-mark-size="21"></span>
           </div>
           <div class="ob-mock-stream-btn">
-            <svg width="16" height="16" viewBox="0 0 16 16"><defs><linearGradient id="apm_ob" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f984a0"/><stop offset="100%" stop-color="#d3001a"/></linearGradient></defs><rect width="16" height="16" rx="3.5" fill="url(#apm_ob)"/><path d="M10.9 2.5 6.13 3.46a.5.5 0 0 0-.46.49v5.95c0 .14-.01.27-.1.39-.1.11-.22.15-.35.18l-.31.06c-.5.1-.91.56-.91 1.1 0 .6.5 1.1 1.1 1.1.17 0 .34-.04.5-.12.43-.2.72-.64.72-1.13V5.2l3.83-.77v3.96c0 .14-.01.28-.1.39-.1.12-.22.15-.35.18l-.31.06c-.5.1-.91.56-.91 1.1 0 .6.5 1.1 1.1 1.1.17 0 .34-.04.5-.12.43-.2.72-.64.72-1.13V3.0a.5.5 0 0 0-.6-.49z" fill="white"/></svg>
+            <span data-mark="apple" data-mark-size="21"></span>
           </div>
           <div class="ob-mock-stream-btn">
-            <svg width="16" height="16" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FF0000"/><path d="M21.6 7.2s-.2-1.4-.8-2c-.8-.8-1.7-.8-2.1-.9C16.2 4 12 4 12 4s-4.2 0-6.7.3c-.4.1-1.3.1-2.1.9-.6.6-.8 2-.8 2S2 8.8 2 10.4v1.9.14 1.6.2 3.2.2 3.2s.2 1.4.8 2c.8.8 1.8.8 2.3.8C7 18 12 18 12 18s4.2 0 6.7-.3c.4-.1 1.3-.1 2.1-.9.6-.6.8-2 .8-2s.2-1.6.2-3.2v-1.5c0-1.6-.2-3.2-.2-3.2zm-12.4 6.5V8.3l5.7 2.7-5.7 2.7z" fill="white"/></svg>
+            <span data-mark="ytmusic" data-mark-size="19"></span>
           </div>
         </div>
       </div>
@@ -3306,7 +3307,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.45-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.46-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -7367,6 +7368,28 @@ async function tmdbSearch(q) {
     if (_loc[i]) all.push(_loc[i]);
     if (_def[i]) all.push(_locBy.get(_def[i].media_type + ':' + _def[i].id) || _def[i]);
   }
+  // «Е» ВМЕСТО «Ё» (Дафа, 3 дек: «3 да»; outstanding 1.3h). TMDB хранит «Зелёная миля» с «ё» и не считает
+  // «е» той же буквой, а почти все набирают «е»: «зеленая миля» не находила ничего (снимок Дафы, 3 дек).
+  // Если в выдаче нет названия, совпадающего с запросом при «ё» = «е», спрашиваем ещё раз, меняя по одной
+  // «е» на «ё» (не больше четырёх вариантов, только на языке интерфейса), и совпавшее ставим первым.
+  const _yo = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const qy = _yo(q);
+  const _hit = r => [r.title, r.name, r.original_title, r.original_name].some(t => t && _yo(t).includes(qy));
+  if (qy && /[еЕ]/.test(q) && /\p{Script=Cyrillic}/u.test(q)) {
+    if (!all.some(_hit)) {
+      const chars = [...q];
+      const variants = chars.map((ch, i) => (ch === 'е' || ch === 'Е') ? i : -1).filter(i => i >= 0).slice(0, 4)
+        .map(i => chars.map((ch, k) => k === i ? (ch === 'е' ? 'ё' : 'Ё') : ch).join(''));
+      const extra = await Promise.all(variants.map(v =>
+        tmdbFetch(`/search/multi?query=${encodeURIComponent(v)}&include_adult=false&language=${_tmdbLang()}`).catch(() => null)));
+      all.unshift(...extra.flatMap(x => (x && x.results) || []).filter(_hit));
+    } else {
+      // Нашёлся, но ниже: «крестный отец» дал «Крёстного отца» седьмым. Название с «ё», равное запросу, - первым.
+      const exact = r => [r.title, r.name].some(t => t && /ё/i.test(t) && _yo(t) === qy);
+      const top = all.filter(exact);
+      if (top.length) all.splice(0, all.length, ...top, ...all.filter(r => !exact(r)));
+    }
+  }
   // АНГЛИЙСКОЕ НАЗВАНИЕ - ИЗ ВТОРОГО ОТВЕТА (без language, то есть en-US). Дубли ниже оставляют
   // русскую строку, и английское название терялось: «oldboy» поднимал наверх ремейк 2013 года,
   // потому что у оригинала русское «Олдбой» и корейское «올드보이», а точным было только у
@@ -9543,32 +9566,48 @@ function _stDirect(direct) {
   if (ap && /^https:\/\/music\.apple\.com\/[a-z]{2}\/album\/[^\s"'<>]+$/.test(ap.url || '')) out.apple = { deep: ap.url.replace(/^https:/, 'music:'), web: ap.url };
   return out;
 }
+// ЗНАЧКИ СЕРВИСОВ ПО ИХ ПРАВИЛАМ (Дафа, 3 дек: «1 да»; docs/outstanding.md 1.3g). Spotify: значок не меньше
+// 21 px, на тёмном фоне - белый (зелёный только на чёрном или белом), вокруг - поле в половину его высоты.
+// Apple Music: только официальный файл значка (свой рисовать нельзя). YouTube: любой элемент бренда - только по
+// заявке, поэтому у YouTube Music наш тонкий значок, а название - текстом. Один источник для страницы фильма,
+// строки на странице композитора и картинки в онбординге.
+const _SP_WAVES = "M120.7 116.4c-1.6 2.7-5.1 3.5-7.7 1.9-21.2-13-47.9-15.9-79.3-8.7-3 .7-6.1-1.2-6.8-4.2-.7-3 1.2-6.1 4.2-6.8 34.4-7.9 64-4.5 87.8 10.1 2.7 1.6 3.5 5.1 1.9 7.7zm10.2-22.8c-2 3.4-6.4 4.5-9.8 2.5-24.3-14.9-61.3-19.3-90-10.5-3.7 1.1-7.6-1-8.7-4.7-1.1-3.7 1-7.6 4.7-8.7 32.8-10 73.5-5.1 101.3 12 3.4 2 4.5 6.4 2.5 9.8zm.9-23.8c-29.1-17.3-77.2-18.9-105-10.5-4.5 1.4-9.2-1.2-10.5-5.6-1.4-4.5 1.2-9.2 5.6-10.5 31.9-9.7 84.9-7.8 118.4 12.1 4 2.4 5.4 7.6 3 11.6-2.4 4.1-7.6 5.4-11.6 3z";
+let _bmN = 0;
+function brandMark(kind, size) {
+  if (kind === 'spotify')
+    return `<svg width="${size}" height="${size}" viewBox="0 0 168 168" aria-hidden="true"><path fill="#fff" fill-rule="evenodd" d="M84 0a84 84 0 1 0 0 168A84 84 0 1 0 84 0z${_SP_WAVES}"/></svg>`;
+  if (kind === 'apple') {
+    _bmN++;   // своё имя градиенту у каждого значка: одинаковые id ломаются, когда первый удалён из страницы
+    return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" aria-hidden="true"><defs><linearGradient id="apm_${_bmN}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f984a0"/><stop offset="100%" stop-color="#d3001a"/></linearGradient></defs><rect width="16" height="16" rx="3.5" fill="url(#apm_${_bmN})"/><path fill-rule="evenodd" d="M10.9 2.5 6.13 3.46a.5.5 0 0 0-.46.49v5.95c0 .14-.01.27-.1.39-.1.11-.22.15-.35.18l-.31.06c-.5.1-.91.56-.91 1.1 0 .6.5 1.1 1.1 1.1.17 0 .34-.04.5-.12.43-.2.72-.64.72-1.13V5.2l3.83-.77v3.96c0 .14-.01.28-.1.39-.1.12-.22.15-.35.18l-.31.06c-.5.1-.91.56-.91 1.1 0 .6.5 1.1 1.1 1.1.17 0 .34-.04.5-.12.43-.2.72-.64.72-1.13V3.0a.5.5 0 0 0-.6-.49z" fill="white"/></svg>`;
+  }
+  return icon('music', size);
+}
 function streamingLinks(query, compact, direct) {
   const q = encodeURIComponent(query);
   const dl = _stDirect(direct);
   const links = [
     { label: "Spotify",
-      icon: `<svg width="16" height="16" viewBox="0 0 168 168"><circle cx="84" cy="84" r="84" fill="#1DB954"/><path d="M120.7 116.4c-1.6 2.7-5.1 3.5-7.7 1.9-21.2-13-47.9-15.9-79.3-8.7-3 .7-6.1-1.2-6.8-4.2-.7-3 1.2-6.1 4.2-6.8 34.4-7.9 64-4.5 87.8 10.1 2.7 1.6 3.5 5.1 1.9 7.7zm10.2-22.8c-2 3.4-6.4 4.5-9.8 2.5-24.3-14.9-61.3-19.3-90-10.5-3.7 1.1-7.6-1-8.7-4.7-1.1-3.7 1-7.6 4.7-8.7 32.8-10 73.5-5.1 101.3 12 3.4 2 4.5 6.4 2.5 9.8zm.9-23.8c-29.1-17.3-77.2-18.9-105-10.5-4.5 1.4-9.2-1.2-10.5-5.6-1.4-4.5 1.2-9.2 5.6-10.5 31.9-9.7 84.9-7.8 118.4 12.1 4 2.4 5.4 7.6 3 11.6-2.4 4.1-7.6 5.4-11.6 3z" fill="white"/></svg>`,
+      icon: brandMark('spotify', 22),
       deep: dl.spotify ? dl.spotify.deep : `spotify:search:${encodeURIComponent(query)}`, web: dl.spotify ? dl.spotify.web : `https://open.spotify.com/search/${q}`, album: !!dl.spotify },
     { label: "Apple Music",
-      icon: `<svg width="16" height="16" viewBox="0 0 16 16"><defs><linearGradient id="apm2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f984a0"/><stop offset="100%" stop-color="#d3001a"/></linearGradient></defs><rect width="16" height="16" rx="3.5" fill="url(#apm2)"/><path fill-rule="evenodd" d="M10.9 2.5 6.13 3.46a.5.5 0 0 0-.46.49v5.95c0 .14-.01.27-.1.39-.1.11-.22.15-.35.18l-.31.06c-.5.1-.91.56-.91 1.1 0 .6.5 1.1 1.1 1.1.17 0 .34-.04.5-.12.43-.2.72-.64.72-1.13V5.2l3.83-.77v3.96c0 .14-.01.28-.1.39-.1.12-.22.15-.35.18l-.31.06c-.5.1-.91.56-.91 1.1 0 .6.5 1.1 1.1 1.1.17 0 .34-.04.5-.12.43-.2.72-.64.72-1.13V3.0a.5.5 0 0 0-.6-.49z" fill="white"/></svg>`,
+      icon: brandMark('apple', 22),
       deep: dl.apple ? dl.apple.deep : `music://music.apple.com/search?term=${q}`, web: dl.apple ? dl.apple.web : `https://music.apple.com/search?term=${q}`, album: !!dl.apple },
-    { label: "YT Music",
-      icon: `<svg width="16" height="16" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FF0000"/><path d="M21.6 7.2s-.2-1.4-.8-2c-.8-.8-1.7-.8-2.1-.9C16.2 4 12 4 12 4s-4.2 0-6.7.3c-.4.1-1.3.1-2.1.9-.6.6-.8 2-.8 2S2 8.8 2 10.4v1.9.14 1.6.2 3.2.2 3.2s.2 1.4.8 2c.8.8 1.8.8 2.3.8C7 18 12 18 12 18s4.2 0 6.7-.3c.4-.1 1.3-.1 2.1-.9.6-.6.8-2 .8-2s.2-1.6.2-3.2v-1.5c0-1.6-.2-3.2-.2-3.2zm-12.4 6.5V8.3l5.7 2.7-5.7 2.7z" fill="white"/></svg>`,
+    { label: "YouTube Music",
+      icon: brandMark('ytmusic', 20),
       deep: null, web: `https://music.youtube.com/search?q=${q}` }
   ];
   if (compact) {
     return `<div style="display:flex;gap:7px;margin-top:8px">
       ${links.map(s => {
         const onclick = s.deep ? `openStreaming('${escapeJsAttr(s.deep)}','${escapeJsAttr(s.web)}')` : `window.open('${escapeJsAttr(s.web)}','_blank')`;
-        return `<button title="${s.label}" data-st="${s.album ? 'album' : 'search'}" onclick="${onclick}" style="width:30px;height:30px;border-radius:${s.label==='Spotify'?'50%':'8px'};background:transparent;border:1px solid rgba(255,255,255,0.12);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:border-color .15s" onpointerenter="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.4)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.12)'}">${s.icon}</button>`;
+        return `<button title="${s.label}" aria-label="${s.label}" data-st="${s.album ? 'album' : 'search'}" onclick="${onclick}" style="width:44px;height:44px;border-radius:${s.label==='Spotify'?'50%':'10px'};background:transparent;border:1px solid rgba(255,255,255,0.12);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;color:#ddd;transition:border-color .15s" onpointerenter="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.4)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.12)'}">${s.icon}</button>`;
       }).join("")}
     </div>`;
   }
   return `<div style="display:flex;gap:7px;margin-top:8px;flex-wrap:wrap">
     ${links.map(s => {
       const onclick = s.deep ? `openStreaming('${escapeJsAttr(s.deep)}','${escapeJsAttr(s.web)}')` : `window.open('${escapeJsAttr(s.web)}','_blank')`;
-      return `<button data-st="${s.album ? 'album' : 'search'}" onclick="${onclick}" style="display:flex;align-items:center;gap:7px;padding:6px 13px;border-radius:20px;background:transparent;border:1px solid rgba(255,255,255,0.12);cursor:pointer;transition:border-color .15s" onpointerenter="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.4)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.12)'}">${s.icon}<span style="color:#ddd;font-size:11px;font-weight:500;white-space:nowrap">${s.label}</span></button>`;
+      return `<button data-st="${s.album ? 'album' : 'search'}" onclick="${onclick}" style="display:flex;align-items:center;gap:8px;padding:5px 14px 5px 9px;border-radius:22px;color:#ddd;background:transparent;border:1px solid rgba(255,255,255,0.12);cursor:pointer;transition:border-color .15s" onpointerenter="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.4)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.borderColor='rgba(255,255,255,0.12)'}">${s.icon}<span style="color:#ddd;font-size:11px;font-weight:500;white-space:nowrap">${s.label}</span></button>`;
     }).join("")}
   </div>`;
 }
@@ -16818,6 +16857,9 @@ function _paintIcons(root) {
   (root || document).querySelectorAll('[data-ic]').forEach(el => {
     const size = Number(el.dataset.icSize) || 18;
     el.innerHTML = icon(el.dataset.ic, size);
+  });
+  (root || document).querySelectorAll('[data-mark]').forEach(el => {
+    el.innerHTML = brandMark(el.dataset.mark, Number(el.dataset.markSize) || 21);
   });
 }
 
