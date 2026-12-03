@@ -184,7 +184,7 @@ async function runSet(groups, note) {
       const left = m ? +(m[1] || m[2]) : 0;
       if (left > 120) {
         const at = new Date(Date.now() + left * 1000);
-        $("status").textContent = `Spotify ограничил запросы ещё на ${Math.ceil(left / 60)} мин, до ${at.toLocaleTimeString().slice(0, 5)}. Замер остановлен на ${n + 1} из ${idx.length}: запустите его после этого времени.`;
+        $("status").textContent = `Spotify ограничил запросы ещё на ${Math.ceil(left / 60)} мин, до ${at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Замер остановлен на ${n + 1} из ${idx.length}: запустите его после этого времени.`;
         return;
       }
       $("status").textContent = `Идёт: ${n + 1} из ${idx.length}`;
