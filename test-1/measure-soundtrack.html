@@ -117,10 +117,19 @@ const F = [
 ];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const $ = id => document.getElementById(id);
-let token = null, report = "";
+let sb = null, report = "";
 
+// Вход берётся заново на каждый запрос (5 дек: замер встал на 97-м фильме с 401 - токен, взятый один раз в начале,
+// истёк за час). getSession сам обновляет истёкший; на 401 - одно принудительное обновление и повтор.
+async function bearer(force) {
+  if (force) { const { data } = await sb.auth.refreshSession(); return data && data.session && data.session.access_token; }
+  const { data: { session } } = await sb.auth.getSession();
+  return session && session.access_token;
+}
 async function get(url) {
-  const res = await fetch(url, { headers: { accept: "application/json", Authorization: "Bearer " + token } });
+  const ask = async force => fetch(url, { headers: { accept: "application/json", Authorization: "Bearer " + await bearer(force) } });
+  let res = await ask(false);
+  if (res.status === 401) res = await ask(true);
   const body = await res.json().catch(() => null);
   if (!res.ok) {
     const e = new Error(url.replace(PROXY, "").split("?")[0] + " ответил " + res.status);
@@ -165,18 +174,31 @@ function row(r) {
 }
 const line = ({ i, title, year, id, st, err }) => `${i + 1} | ${title} (${year}) | tmdb ${id || err || "-"} | S: ${cell(st && st.spotify) || "-"} | A: ${cell(st && st.apple) || "-"}${st && st.partial ? " | неполный" + (st.why ? " (" + st.why + ")" : "") : ""}${st && st.spUpc ? " | штрихкод Spotify: " + (st.spUpc === "yes" ? "есть" : "нет") : ""}`;
 
+let res = null, trs = null, done = [];
+function summarize(groups, idx, note, stopped) {
+  const all = idx.map(i => res.get(i));
+  const n = f => all.filter(r => r.st && f(r.st)).length;
+  const per = groups.map(([label, a, b]) => {
+    const g = all.filter(r => r.i >= a && r.i < b);
+    return `${label} - Spotify ${g.filter(r => r.st && r.st.spotify).length}/${g.length}, Apple ${g.filter(r => r.st && r.st.apple).length}/${g.length}`;
+  }).join("; ");
+  const part = n(st => st.partial);
+  const head = `Замер ссылок ${new Date().toISOString().slice(0, 16)}Z: ${stopped}${per}; из Wikidata Spotify ${n(st => st.spotify && st.spotify.via === "wikidata")}, Apple ${n(st => st.apple && st.apple.via === "wikidata")}; по штрихкоду Spotify ${n(st => st.spotify && st.spotify.via === "upc")}, Apple ${n(st => st.apple && st.apple.via === "upc")}; Spotify без штрихкода ${n(st => st.spUpc === "no")}` + (part ? `; неполных после повтора ${part}` : "");
+  $("status").textContent = head + ". " + note;
+  report = [head, ...all.map(line)].join("\n");
+  $("copy").disabled = false;
+}
 // groups: [[подпись, от, до]] - номера с нуля, «до» не входит. Первая группа - главная строка итога.
 async function runSet(groups, note) {
   $("go").disabled = $("work").disabled = true; $("copy").disabled = true; $("copy").textContent = "Скопировать итог";
   try {
-    const sb = window.supabase.createClient(SB_URL, SB_KEY);
-    const { data: { session } } = await sb.auth.getSession();
-    if (!session) { $("status").textContent = "Нет входа. Войдите в cinemail.app/test-1/ и откройте эту страницу снова."; return; }
-    token = session.access_token;
+    sb = sb || window.supabase.createClient(SB_URL, SB_KEY);
+    if (!(await bearer(false))) { $("status").textContent = "Нет входа. Войдите в cinemail.app/test-1/ и откройте эту страницу снова."; return; }
     const tb = $("out").tBodies[0]; tb.innerHTML = ""; $("out").hidden = false;
     const idx = groups.flatMap(([, a, b]) => Array.from({ length: b - a }, (_, k) => a + k));
-    const res = new Map(), trs = new Map();
+    res = new Map(); trs = new Map(); done = idx;
     for (let n = 0; n < idx.length; n++) {
+      const t0 = Date.now();
       const r = await one(idx[n]);
       res.set(r.i, r); const tr = row(r); trs.set(r.i, tr); tb.appendChild(tr);
       // Spotify в штрафе (воркер v4.1 сообщает срок): дальше замер бессмыслен, неполные строки не кэшируются.
@@ -188,7 +210,9 @@ async function runSet(groups, note) {
         return;
       }
       $("status").textContent = `Идёт: ${n + 1} из ${idx.length}`;
-      await sleep(4000);   // лимит Spotify (3 дек: при паузе 400 и 1500 мс Spotify отвечал 429 часами)
+      // Лимит Spotify (3 дек: при паузе 400 и 1500 мс Spotify отвечал 429 часами). Ответ из кэша воркера (быстрый)
+      // к Spotify не ходил - после него ждать незачем.
+      await sleep(Date.now() - t0 < 700 ? 200 : 4000);
     }
     // Неполные - ещё раз, после паузы: полный ответ из кэша придёт сразу.
     const again = idx.filter(i => res.get(i).st && res.get(i).st.partial);
@@ -201,19 +225,11 @@ async function runSet(groups, note) {
         await sleep(3000);
       }
     }
-    const all = idx.map(i => res.get(i));
-    const n = f => all.filter(r => r.st && f(r.st)).length;
-    const per = groups.map(([label, a, b]) => {
-      const g = all.filter(r => r.i >= a && r.i < b);
-      return `${label} - Spotify ${g.filter(r => r.st && r.st.spotify).length}/${b - a}, Apple ${g.filter(r => r.st && r.st.apple).length}/${b - a}`;
-    }).join("; ");
-    const part = n(st => st.partial);
-    const head = `Замер ссылок ${new Date().toISOString().slice(0, 16)}Z: ${per}; из Wikidata Spotify ${n(st => st.spotify && st.spotify.via === "wikidata")}, Apple ${n(st => st.apple && st.apple.via === "wikidata")}; по штрихкоду Spotify ${n(st => st.spotify && st.spotify.via === "upc")}, Apple ${n(st => st.apple && st.apple.via === "upc")}; Spotify без штрихкода ${n(st => st.spUpc === "no")}` + (part ? `; неполных после повтора ${part}` : "");
-    $("status").textContent = head + ". " + note;
-    report = [head, ...all.map(line)].join("\n");
-    $("copy").disabled = false;
+    summarize(groups, idx, note, "");
   } catch (e) {
-    $("status").textContent = "Остановлено: " + e.message;
+    // Остановка не теряет сделанное: итог по готовым строкам можно скопировать.
+    if (res && res.size) summarize(groups, done.filter(i => res.has(i)), note, `ОСТАНОВЛЕНО на ${res.size} из ${done.length} (${e.message}); `);
+    else $("status").textContent = "Остановлено: " + e.message;
   } finally {
     $("go").disabled = $("work").disabled = false;
   }
