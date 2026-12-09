@@ -7,7 +7,7 @@
 //
 // Keep this in step with the app version in index.html, so the two can be compared at a
 // glance and a missed bump is visible rather than silent.
-const CACHE_VERSION = "v317-0.71.41";
+const CACHE_VERSION = "v318-0.71.48";
 const CACHE_NAME = "cinemail-" + CACHE_VERSION;
 
 // НЕИЗМЕНЯЕМОЕ ЖИВЁТ ОТДЕЛЬНО И ПЕРЕЖИВАЕТ РЕЛИЗЫ.
@@ -101,6 +101,17 @@ function offlineFallback() {
   );
 }
 
+// ПЕРЕНАПРАВЛЕННЫЙ ОТВЕТ КЛАДЁТСЯ БЕЗ ПОМЕТКИ О РЕДИРЕКТЕ (переезд на Cloudflare, 10 дек).
+// Статика воркера Cloudflare отвечает на ./index.html редиректом 307 на ./ (privacy.html - на
+// /privacy). fetch идёт за редиректом, и ответ помечен redirected. Такой ответ браузер не
+// отдаёт на загрузку страницы (у навигации redirect: "manual"). Копия ./index.html - запасная
+// для любой навигации, которой нет в кэше, и без сети ссылка /?film=550 показывала ошибку
+// Chrome вместо приложения. Проверено в headless Chrome на cinemail.dafa4me.workers.dev:
+// до правки ошибка, на GitHub Pages и после правки - приложение. Тело и заголовки те же.
+const unredirect = r => r.redirected
+  ? new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers })
+  : r;
+
 // ── Install: cache core files ─────────────────────────────────────────────────
 self.addEventListener("install", event => {
   // Skip waiting — activate immediately without waiting for old SW to die
@@ -112,7 +123,7 @@ self.addEventListener("install", event => {
       // shell — from being cached at all, leaving nothing to fall back to offline.
       Promise.allSettled(PRECACHE.map(url =>
         fetch(url, { cache: "reload" }).then(r => {
-          if (r && r.ok) return cache.put(url, r);
+          if (r && r.ok) return cache.put(url, unredirect(r));
           throw new Error("HTTP " + (r && r.status));
         })
       )).then(results => {
@@ -203,7 +214,7 @@ self.addEventListener("fetch", event => {
       // Под адресом без запроса: ?film=, ?friend=, ?join= иначе каждый клали отдельной копией
       // оболочки в 940 КБ, которую никто больше не спросит - страница сразу убирает запрос
       // (третий круг, 14 окт). Поиск ниже и так ищет с ignoreSearch.
-      return caches.open(CACHE_NAME).then(cache => cache.put(url.origin + url.pathname, clone));
+      return caches.open(CACHE_NAME).then(cache => cache.put(url.origin + url.pathname, unredirect(clone)));
     }).catch(() => {}));
     const cachedThis = () => caches.match(event.request)
       .then(r => r || caches.match(event.request, { ignoreSearch: true }))
