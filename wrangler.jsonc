@@ -1,0 +1,16 @@
+// cinemail.app: a Cloudflare Worker that serves only the static files of this repo, no script
+// (plan: Cinemail docs/hosting/plan-2026-12-09.md; asked by _HQ on Dafa's answer 219, 9 Dec 2026).
+// Until the switch it answers only on workers.dev. At the switch a route cinemail.app/* is added;
+// movie-night-proxy keeps its more specific routes cinemail.app/f/* and cinemail.app/l/*.
+// Deploy from a clean export of a commit, never the working tree:
+//   D=$(mktemp -d) && git archive HEAD | tar -x -C "$D" && (cd "$D" && npx wrangler deploy)
+{
+  "name": "cinemail",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}

@@ -1,0 +1,13 @@
+.git
+.gitignore
+.gitattributes
+.DS_Store
+.assetsignore
+.claude
+.wrangler
+wrangler.jsonc
+CNAME
+*.md
+*.psd
+_*.html
+node_modules
