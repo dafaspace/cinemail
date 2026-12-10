@@ -3307,7 +3307,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.50-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.51-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -6451,6 +6451,21 @@ function showSignUpError(msg, offerHelp) {
 }
 function showAuthError(msg) { showSignInError(msg); }
 
+// КАК РЕГУЛЯРНО ПОЛЬЗУЮТСЯ (Dafa, 10 дек, ответ 280 через _HQ): один вызов touch_active в день,
+// когда приложение открылось или вернулось на экран в новый день. Сервер помечает у аккаунта
+// последний день и неделю после регистрации (docs/activity-mark-2026-12-10.sql), читаются только
+// суммы. На устройстве ничего не хранится: день последнего вызова живёт в памяти страницы.
+// Гость - тоже аккаунт, его считает тот же вызов. Ошибка ничего не ломает и не видна.
+let _touchedDay = null, _touchedUser = null;
+function _touchActive() {
+  if (!currentUser || !sbClient) return;
+  const day = new Date().toISOString().slice(0, 10);
+  if (_touchedDay === day) return;
+  _touchedDay = day;
+  try { sbClient.rpc('touch_active').then(() => {}, () => { _touchedDay = null; }); } catch (e) { _touchedDay = null; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') _touchActive(); });
+
 async function onSignedIn(user) {
   // Sticky displayName: if we already had a real (non-email-prefix) name for this user, keep it.
   // Prevents transient downgrade to email-prefix during token refresh / SIGNED_IN re-fires.
@@ -6460,6 +6475,8 @@ async function onSignedIn(user) {
     ? currentUser.displayName : null;
   currentUser = user;
   currentUser.displayName = preservedName || user.user_metadata?.display_name || emailPrefix;
+  if (_touchedUser !== user.id) { _touchedUser = user.id; _touchedDay = null; }
+  _touchActive();
   // EVERY auth screen, found by selector, not a list of three written down when there were
   // three. Reported 13 Sep 2026: reset your password, see the toast say it worked, and stay
   // sitting on the reset form with both fields still editable. The app had started correctly
