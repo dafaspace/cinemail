@@ -3307,7 +3307,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_privacy" data-i18n-html="1">
           <a href="https://cinemail.app/privacy.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Privacy Policy</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.49-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.50-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -5578,6 +5578,7 @@ async function doGuestSignIn() {
     }
     const { data, error } = await sbClient.auth.signInAnonymously();
     if (error) throw error;
+    _promoBump('guest_start');
     // onSignedIn handles showing the app; guests load their data like anyone else,
     // it only skips the profile lookup and the social layer they don't have.
     await onSignedIn(data.user);
@@ -5733,6 +5734,7 @@ async function doGuestConvert() {
     // Сессия жива, поэтому кнопка этого экрана возвращает в приложение, а не на вход, где
     // новый адрес до подтверждения не работает. Адрес - через escapeHtml, как любое
     // значение в разметке. Проверка кода 9 окт, #11.
+    _promoBump('signup_sent');
     _showCheckEmail(`${t('email_sent_to')}<br><strong style="color:var(--text)">${escapeHtml(email)}</strong><br><br>${t('email_sent_activate')}`);
   } catch(e) {
     if (btn) { btn.textContent = t('guest_join_free'); btn.disabled = false; }
@@ -6135,6 +6137,32 @@ function _hideAuthScreens() {
   document.querySelectorAll('[id^="screen-"]').forEach(el => { el.style.display = "none"; });
   document.getElementById("main-app").style.display = "block";
 }
+// ОТКУДА ПРИШЛИ: анонимный счёт заходов по ссылкам из наших других приложений (Dafa, 10 дек,
+// «274 да» через _HQ). Карточки в Mind the Cat! и Spotanote ведут на cinemail.app/?from=<источник>.
+// Источник живёт только в памяти страницы: ни на устройство, ни в аккаунт он не пишется, поэтому
+// согласие не нужно. Счёт - суммы по дням в promo_counts (docs/promo-counts-2026-12-10.sql), три
+// события: land (зашёл), guest_start (вошёл гостем), signup_sent (отправил форму регистрации).
+// Законченную регистрацию так не связать: подтверждение приходит ссылкой из письма, новой загрузкой.
+// Каждое событие - не больше раза за загрузку страницы. Ошибка счёта ничего не ломает и не видна.
+const PROMO_SOURCES = ['mind-the-cat', 'spotanote'];
+let _promoFrom = null;
+const _promoSent = new Set();
+function _promoCapture() {
+  const p = new URLSearchParams(location.search);
+  if (!p.has('from')) return;
+  const f = p.get('from');
+  p.delete('from');
+  const q = p.toString();
+  history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash);
+  if (PROMO_SOURCES.includes(f)) _promoFrom = f;
+}
+function _promoBump(event) {
+  if (!_promoFrom || !sbClient || _promoSent.has(event)) return;
+  _promoSent.add(event);
+  // У построителя Supabase нет .catch: ошибка ловится вторым аргументом then.
+  try { sbClient.rpc('bump_promo', { p_source: _promoFrom, p_event: event }).then(() => {}, () => {}); } catch (e) {}
+}
+
 // «Проверь почту» показывают три пути: регистрация, сброс пароля и превращение гостя в
 // аккаунт. У гостя сессия жива, и кнопка экрана ведёт обратно в приложение, а не на вход:
 // раньше его выбрасывало на вход, где новый адрес до подтверждения не работает, а
@@ -6373,6 +6401,7 @@ async function doSignUp() {
       btn.textContent = t('sign_up'); btn.disabled = false; return;
     }
     if (data.user) { try { await sbClient.from("profiles").upsert({ id: data.user.id, display_name: uniqueName }); } catch(e2) {} }
+    _promoBump('signup_sent');
     // Адрес через escapeHtml, как любое значение в разметке. Проверка кода 9 окт, #11.
     _showCheckEmail(`${t('email_sent_to')}<br><strong style="color:var(--text)">${escapeHtml(email)}</strong><br><br>${t('email_sent_activate')}`);
   } catch(e) {
@@ -6544,7 +6573,7 @@ async function onSignedIn(user) {
 // Аккаунт, созданный позже, уже получил новую политику при регистрации. Раз на устройство, без сети.
 // 3 нояб: анонимный счётчик карточек без описания на языке интерфейса (_notePlotFallback).
 // 1 дек (перенос): поправки 10 нояб, push-токен (#5, #125) и удаление аккаунта (#129).
-const PRIVACY_VER = '2026-12-01';
+const PRIVACY_VER = '2026-12-10';
 let _privacyMark = false;
 function _privacyNotice(user) {
   try {
@@ -20811,6 +20840,7 @@ const _SB_OPTS = { global: { fetch: _guardedFetch } };
   _applyI18n();
   _paintIcons();
 
+  _promoCapture();
   const params=new URLSearchParams(window.location.search);
   const tokenHash=params.get("token_hash"),type=params.get("type");
 
@@ -20878,6 +20908,7 @@ const _SB_OPTS = { global: { fetch: _guardedFetch } };
     if(data.user){ try { await onSignedIn(data.user); } catch (e) { console.error('[start] onSignedIn', e); } _startAuthListener(); return; }
   }
   sbClient=window.supabase.createClient(SB_URL,SB_KEY,_SB_OPTS);
+  _promoBump('land');
   // Capture a shared film link BEFORE the session resolves: onSignedIn runs the
   // pending-link handlers, so anything captured after it would sit unprocessed
   // until the next sign-in.
