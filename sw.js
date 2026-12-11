@@ -1,3 +1,4 @@
+// Cinemail. © Daniel Fainberg. All rights reserved. Copying the code, design or data is not permitted.
 // ── Cache version — bump this string on every deploy to force refresh ──────────
 // It is not optional and forgetting it is invisible. On 7 Sep 2026 v0.57.10 went to the
 // domain with this left at v226: cinemail.app served the new file, every browser that had
@@ -7,7 +8,7 @@
 //
 // Keep this in step with the app version in index.html, so the two can be compared at a
 // glance and a missed bump is visible rather than silent.
-const CACHE_VERSION = "v318-0.71.48";
+const CACHE_VERSION = "v319-0.71.57";
 const CACHE_NAME = "cinemail-" + CACHE_VERSION;
 
 // НЕИЗМЕНЯЕМОЕ ЖИВЁТ ОТДЕЛЬНО И ПЕРЕЖИВАЕТ РЕЛИЗЫ.
