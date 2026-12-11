@@ -911,8 +911,8 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
    и крестик стоял relative со сдвигом right:10px - за левым краем окна (стенд, 27 нояб; с v0.71.20). */
 button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height: 36px; padding: 0; border: none; border-radius: 50%;
   background: color-mix(in srgb, var(--surface) 82%, transparent); color: var(--muted); cursor: pointer; }
-.modal.dragging { animation: none; transition: none; }
-.modal.settling { transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1); }
+.modal.dragging, .modal-sheet.dragging, .sheet-drag.dragging { animation: none; transition: none; }
+.modal.settling, .modal-sheet.settling, .sheet-drag.settling { transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1); }
 .modal-sheet {
   background: var(--surface);
   border: 1px solid rgba(245,197,24,0.15);
@@ -2918,7 +2918,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
 
 <!-- Guest Convert Modal (bottom sheet) -->
 <div id="guest-convert-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9100;align-items:flex-end;justify-content:center" onclick="if(event.target===this)closeGuestConvertModal()">
-  <div style="background:#1a1a2e;border-radius:20px 20px 0 0;padding:20px 24px 44px;width:100%;max-width:480px;max-height:88vh;overflow-y:auto">
+  <div class="sheet-drag" style="background:#1a1a2e;border-radius:20px 20px 0 0;padding:20px 24px 44px;width:100%;max-width:480px;max-height:88vh;overflow-y:auto">
     <div style="width:36px;height:4px;background:rgba(255,255,255,0.15);border-radius:2px;margin:0 auto 20px"></div>
     <div class="auth-logo" style="font-size:28px;margin-bottom:6px;text-align:center"><span>CINE</span>MAIL</div>
     <h2 id="gc-title" style="font-size:20px;font-weight:700;margin-bottom:6px;text-align:center" data-i18n="sign_up_title">Create Account</h2>
@@ -9100,9 +9100,17 @@ function _clearModalStack() { _modalStack = []; _currentModal = null; }
 // когда окно прокручено к самому верху и палец идёт вниз больше, чем вбок (карусели актёров не
 // мешает). Дальше 110px или быстрым рывком - то же, что крестик; иначе окно возвращается.
 (function _installSheetDrag() {
+  // Смахивание вниз есть у всех нижних листов, не только у фильма и человека (Дафа, 11 дек: «1 да», gaps #70).
+  // Лист закрывается своей же функцией «закрыть», которую слой «назад» уже знает; фильм и человек - шагом назад.
+  const SHEETS = { 'add-overlay': 'closeAdd', 'edit-overlay': 'closeEdit', 'share-overlay': 'closeShare',
+    'account-overlay': 'closeAccount', 'feedback-overlay': 'closeFeedback', 'list-picker-overlay': 'closeListPicker',
+    'guest-convert-overlay': 'closeGuestConvertModal' };
+  // Тянуть можно, только когда прокручиваемая часть под пальцем стоит в самом верху: иначе жест - это прокрутка
+  // списка вверх. Из поля ввода не тянется: там палец выделяет текст.
+  const atTop = (m, el) => { for (let n = el; n && n !== m.parentElement; n = n.parentElement) if (n.scrollTop > 0) return false; return true; };
   const start = (e) => {
     const m = e.currentTarget;
-    if (e.touches.length !== 1 || m.scrollTop > 0) return;
+    if (e.touches.length !== 1 || !atTop(m, e.target) || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const t0 = e.touches[0];
     m._drag = { x: t0.clientX, y: t0.clientY, t: performance.now(), dy: 0, on: false, off: false };
   };
@@ -9112,7 +9120,7 @@ function _clearModalStack() { _modalStack = []; _currentModal = null; }
     const t1 = e.touches[0], dx = t1.clientX - d.x, dy = t1.clientY - d.y;
     if (!d.on) {
       if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
-      if (dy <= 0 || Math.abs(dx) > Math.abs(dy) || m.scrollTop > 0) { d.off = true; return; }
+      if (dy <= 0 || Math.abs(dx) > Math.abs(dy) || !atTop(m, e.target)) { d.off = true; return; }
       d.on = true; m.classList.add('dragging');
     }
     e.preventDefault();
@@ -9127,14 +9135,16 @@ function _clearModalStack() { _modalStack = []; _currentModal = null; }
     const fast = d.dy / Math.max(1, performance.now() - d.t) > 0.6;
     if (d.dy > 110 || (fast && d.dy > 40)) {
       m.style.transform = '';
-      navModalBack();
+      const ov = m.closest('.overlay, [id$="-overlay"]'), fn = ov && SHEETS[ov.id];
+      if (fn && typeof window[fn] === 'function') window[fn](); else navModalBack();
       return;
     }
     m.classList.add('settling');
     m.style.transform = '';
     setTimeout(() => m.classList.remove('settling'), 240);
   };
-  const wire = () => document.querySelectorAll('#detail-overlay > .modal, #person-overlay > .modal').forEach(m => {
+  const wire = () => document.querySelectorAll(['#detail-overlay > .modal', '#person-overlay > .modal',
+    ...Object.keys(SHEETS).map(id => '#' + id + ' .modal-sheet, #' + id + ' > .sheet-drag')].join(', ')).forEach(m => {
     m.addEventListener('touchstart', start, { passive: true });
     m.addEventListener('touchmove', move, { passive: false });
     m.addEventListener('touchend', end);
