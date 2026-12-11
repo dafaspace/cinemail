@@ -3347,7 +3347,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_terms" data-i18n-html="1">
           <a href="https://cinemail.app/terms.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Terms of Use</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.57-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.58-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -8988,7 +8988,7 @@ function clickableNames(str, closeModal) {
     const safe = escapeJsAttr(name.trim());
     // Use back-nav-friendly transition when called from inside detail modal
     const handler = closeModal ? `_transitionToPerson('${safe}')` : `openPerson('${safe}')`;
-    return `<span onclick="${handler}" style="cursor:pointer;color:#ddd;border-bottom:1px dotted rgba(255,255,255,0.2);transition:color .15s;white-space:nowrap" onpointerenter="if(event.pointerType==='mouse'){this.style.color='var(--primary)';this.style.borderBottomColor='var(--primary)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.color='#ddd';this.style.borderBottomColor='rgba(255,255,255,0.2)'}">${escapeHtml(name.trim())}</span>`;
+    return `<span onclick="${handler}" style="cursor:pointer;color:#ddd;border-bottom:1px dotted rgba(255,255,255,0.2);transition:color .15s;display:inline-block;max-width:100%;overflow-wrap:anywhere" onpointerenter="if(event.pointerType==='mouse'){this.style.color='var(--primary)';this.style.borderBottomColor='var(--primary)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.color='#ddd';this.style.borderBottomColor='rgba(255,255,255,0.2)'}">${escapeHtml(name.trim())}</span>`;
   }).join('<span style="color:var(--muted)">, </span>');
 }
 
@@ -9135,6 +9135,7 @@ function _clearModalStack() { _modalStack = []; _currentModal = null; }
     const fast = d.dy / Math.max(1, performance.now() - d.t) > 0.6;
     if (d.dy > 110 || (fast && d.dy > 40)) {
       m.style.transform = '';
+      _haptic('light');
       const ov = m.closest('.overlay, [id$="-overlay"]'), fn = ov && SHEETS[ov.id];
       if (fn && typeof window[fn] === 'function') window[fn](); else navModalBack();
       return;
@@ -9969,14 +9970,16 @@ function _wireStarRow(rowId, getVal, setVal) {
   };
   const resetScale = () => stars.forEach(s => s.style.transform = '');
   let dragging = false;
+  // Каждые ползвезды при касании и протягивании - лёгкий щелчок, как у колеса выбора в iOS (только в сборке).
+  const set = v => { if (v !== getVal()) _haptic('light'); setVal(v); };
   row.addEventListener('pointerdown', e => {
     dragging = true;
     try { row.setPointerCapture(e.pointerId); } catch (_) {}
-    const v = ratingFromX(e.clientX); _paintStars(stars, v); setVal(v); scaleByPointer(e.clientX);
+    const v = ratingFromX(e.clientX); _paintStars(stars, v); set(v); scaleByPointer(e.clientX);
     e.preventDefault();
   });
   row.addEventListener('pointermove', e => {
-    if (dragging) { const v = ratingFromX(e.clientX); _paintStars(stars, v); setVal(v); scaleByPointer(e.clientX); }
+    if (dragging) { const v = ratingFromX(e.clientX); _paintStars(stars, v); set(v); scaleByPointer(e.clientX); }
     else if (e.pointerType === 'mouse') { _paintStars(stars, ratingFromX(e.clientX)); scaleByPointer(e.clientX); }
   });
   const end = () => { dragging = false; resetScale(); _paintStars(stars, getVal()); };
@@ -9990,7 +9993,7 @@ function _wireStars() {
   _wireStarRow('stars-row', () => currentStars, v => currentStars = v);
   _wireStarRow('edit-stars-row', () => currentEditStars, v => currentEditStars = v);
 }
-function setStar(n) { currentStars = n; renderStars(n); }
+function setStar(n) { if (n !== currentStars) _haptic('light'); currentStars = n; renderStars(n); }
 function renderStars(v) { const row = document.getElementById('stars-row'); if (row) _paintStars([...row.querySelectorAll('.star')], v || 0); }
 
 async function confirmAdd() {
@@ -10171,7 +10174,7 @@ function openEdit(id) {
   document.getElementById("edit-overlay").style.display = "flex";
 }
 function closeEdit() { document.getElementById("edit-overlay").style.display = "none"; }
-function setEditStar(n) { currentEditStars = n; renderEditStars(n); }
+function setEditStar(n) { if (n !== currentEditStars) _haptic('light'); currentEditStars = n; renderEditStars(n); }
 function renderEditStars(v) { const row = document.getElementById('edit-stars-row'); if (row) _paintStars([...row.querySelectorAll('.star')], v || 0); }
 async function confirmEdit() {
   { const v = (document.getElementById("edit-watched-at") || {}).value; if (v && v > _todayISO()) { showToast(t('err_date_future'), true); return; } }   // #21
@@ -17481,7 +17484,45 @@ function _safeErr(e) {
 }
 
 let _toastTimer = 0;
+// ── Вибрация и крупный шрифт в приложении из стора (Дафа, 11 дек: «давай, делай крупный шрифт и вибрацию») ──
+// Вибрация - только в нативной сборке и только там, где действие что-то подтвердило: тост об успехе (лёгкий толчок),
+// тост об ошибке (сигнал ошибки), звезда оценки, лист, закрытый смахиванием. Каждое касание не вибрирует: так
+// советует Apple, и иначе сигнал перестаёт что-то значить. Плагин Haptics уже в iOS-проекте (packageClassList).
+function _isNative() { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch (e) { return false; } }
+function _haptic(kind) {
+  const H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics;
+  if (!H || !_isNative()) return;
+  try {
+    if (kind === 'error') H.notification({ type: 'ERROR' });
+    else H.impact({ style: kind === 'medium' ? 'MEDIUM' : 'LIGHT' });
+  } catch (e) {}
+}
+// КРУПНЫЙ ШРИФТ (gaps #67). Системный «Размер текста» iOS приложение в WKWebView узнаёт только через шрифт
+// -apple-system-body: 17 px при обычном размере, больше - при крупном. Все размеры в коде заданы в px, поэтому
+// увеличивается весь текст через -webkit-text-size-adjust, от 100% до 150%: выше вёрстка в колонке 375 px ломается.
+// Только в нативной сборке iOS; ?dt=1 включает то же в браузере для проверки. Пересчёт при возврате в приложение:
+// настройку меняют в «Настройках», пока Cinemail свёрнут.
+const _DT_MAX = 1.5;
+function _applyTextSize() {
+  let ios = false;
+  try { ios = _isNative() && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios'; } catch (e) {}
+  if (!ios && !/[?&]dt=1(&|$)/.test(location.search)) return;
+  const p = document.createElement('div');
+  p.style.cssText = 'font:-apple-system-body;position:absolute;visibility:hidden;pointer-events:none';
+  document.body.appendChild(p);
+  const px = parseFloat(getComputedStyle(p).fontSize) || 17;
+  p.remove();
+  const z = Math.round(Math.min(_DT_MAX, Math.max(1, px / 17)) * 100) / 100;
+  // Не zoom: с ним окно фильма вырастало выше экрана (100dvh тоже умножались) и его верх уходил за край.
+  // text-size-adjust в процентах увеличивает только текст, как «Размер текста» в Safari, а вёрстка подстраивается.
+  document.documentElement.style.webkitTextSizeAdjust = z > 1 ? Math.round(z * 100) + '%' : '';
+  document.documentElement.dataset.textZoom = String(z);
+}
+document.addEventListener('DOMContentLoaded', _applyTextSize);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') _applyTextSize(); });
+
 function showToast(msg, isError=false, ms=2500) {
+  _haptic(isError ? 'error' : 'light');
   const t=document.getElementById("toast");
   t.classList.remove("show");
   // Таймер прошлого тоста гасил следующий раньше срока (#54); длинная фраза держится дольше, чем
