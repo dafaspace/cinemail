@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Cinemail Terms of Use - who can use Cinemail, how to behave, how reports and blocking work.">
+  <meta name="theme-color" content="#0d0d1a">
+  <title>Terms of Use - Cinemail</title>
+
+  <!-- DM Sans from cinemail.app itself (fonts/, the same files as the app), not Google Fonts. -->
+  <style>
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 300 600; font-display: swap;
+      src: url('/fonts/dm-sans-latin-ext.woff2') format('woff2');
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+    @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 300 600; font-display: swap;
+      src: url('/fonts/dm-sans-latin.woff2') format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  </style>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d1a;
+      --text: #e8e8ee;
+      --muted: #8a8a96;
+      --accent: #f5c518;
+      --border: rgba(255,255,255,0.08);
+      --card: rgba(255,255,255,0.025);
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 56px 24px 80px;
+    }
+
+    main { width: 100%; max-width: 720px; }
+
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 40px;
+      font-size: 14px;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+    .nav a:hover { color: var(--text); }
+    .nav .logo {
+      color: var(--text);
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .nav .logo span { color: var(--accent); }
+
+    h1 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+      line-height: 1.2;
+    }
+    .updated {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 36px;
+    }
+
+    .intro {
+      font-size: 16px;
+      color: var(--text);
+      margin-bottom: 36px;
+      padding: 16px 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      line-height: 1.65;
+    }
+
+    h2 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 36px;
+      margin-bottom: 12px;
+      letter-spacing: -0.2px;
+    }
+
+    h3 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-top: 20px;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    p {
+      font-size: 15px;
+      color: var(--text);
+      margin-bottom: 12px;
+      line-height: 1.65;
+    }
+
+    ul {
+      margin-left: 22px;
+      margin-bottom: 14px;
+    }
+    li {
+      font-size: 15px;
+      color: var(--text);
+      margin-bottom: 6px;
+      line-height: 1.65;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(245,197,24,0.3);
+      transition: border-color 0.15s ease;
+    }
+    a:hover { border-color: var(--accent); }
+
+    strong { color: var(--text); font-weight: 600; }
+
+    footer {
+      margin-top: 64px;
+      padding-top: 28px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 36px 20px 60px; }
+      h1 { font-size: 26px; }
+      h2 { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+
+    <nav class="nav">
+      <a href="https://cinemail.app" class="logo"><span>CINE</span>MAIL</a>
+      <a href="https://cinemail.app">← Back to app</a>
+    </nav>
+
+    <h1>Terms of Use</h1>
+    <p class="updated">Last updated: 11 December 2026</p>
+
+    <div class="intro">
+      Cinemail lets you keep a film diary and send films, notes and messages to friends. These terms say who can use it,
+      how to treat other people here, and what happens when someone does not. They are short on purpose. How your data is
+      handled is in the <a href="https://cinemail.app/privacy.html">Privacy Policy</a>.
+    </div>
+
+    <h2>1. Who we are</h2>
+    <p>
+      Cinemail is made by <strong>Daniel Fainberg</strong>, an independent developer, doing business as
+      <strong>dafaspace</strong>. Write anytime to <a href="mailto:hello@dafaspace.com">hello@dafaspace.com</a>.
+    </p>
+
+    <h2>2. Who can use Cinemail</h2>
+    <ul>
+      <li>You must be <strong>13 or older</strong>, or older if the law where you live sets a higher age for using
+        online services without a parent's consent.</li>
+      <li>One person per account. Keep your password to yourself; you are responsible for what is sent from your account.</li>
+    </ul>
+
+    <h2>3. How to treat people here</h2>
+    <p>
+      <strong>Cinemail has zero tolerance for objectionable content and abusive users.</strong> This covers everything
+      other people can see: your display name, the names of your lists, notes and messages you send, and anything on a
+      page you share by link. Do not post or send:
+    </p>
+    <ul>
+      <li>harassment, bullying, threats or insults aimed at a person;</li>
+      <li>hate against people for who they are: their race, ethnicity, religion, nationality, gender, sexual orientation,
+        disability or age;</li>
+      <li>sexual content, and never anything that sexualises a minor;</li>
+      <li>spam, scams, or links meant to trick people;</li>
+      <li>someone else's private information, or pretending to be someone you are not;</li>
+      <li>anything illegal where you or the other person live.</li>
+    </ul>
+
+    <h2>4. Reporting and blocking</h2>
+    <ul>
+      <li><strong>Block</strong> anyone from their conversation in Inbox, or from their friend request. A blocked person
+        can no longer send you films, messages or friend requests. You can undo it in your account.</li>
+      <li><strong>Report</strong> a person from the same places, or write to
+        <a href="mailto:support@dafaspace.com">support@dafaspace.com</a> with their name and what they sent.</li>
+      <li><strong>We act on every report within 24 hours:</strong> content that breaks section 3 is removed, and so is
+        the account that posted it.</li>
+    </ul>
+
+    <h2>5. What you post</h2>
+    <p>
+      Your notes, ratings, lists and messages stay yours. You allow us to store them and to show them to the people you
+      chose: the friend you send a film to, the members of a list, or anyone you give a share link. A share link shows
+      the list or film, its name and your display name to whoever opens it. Delete your account and your content goes
+      with it, as the Privacy Policy describes.
+    </p>
+
+    <h2>6. Film data and other services</h2>
+    <p>
+      Film and TV information and images come from <a href="https://www.themoviedb.org">TMDB</a>. This product uses the
+      TMDB API but is not endorsed or certified by TMDB. Posters and stills belong to their rights holders. Soundtrack
+      buttons open Spotify, Apple Music and YouTube Music, which have their own terms.
+    </p>
+
+    <h2>7. Copying Cinemail</h2>
+    <p>
+      © Daniel Fainberg. All rights reserved. The app's code, design and texts, and the data Cinemail adds on top of
+      its sources, may not be copied or reused without written permission. Your own data is always yours to export:
+      Excel and JSON, from your account.
+    </p>
+
+    <h2>8. Price</h2>
+    <p>Cinemail is free. There is nothing to buy in the app today.</p>
+
+    <h2>9. Ending your account</h2>
+    <p>
+      You can delete your account anytime in the app. We may suspend or remove an account that breaks these terms,
+      as section 4 says.
+    </p>
+
+    <h2>10. No guarantees</h2>
+    <p>
+      We work to keep Cinemail running and its information right, but we cannot promise it will always be available
+      or free of mistakes. As far as the law allows, we are not liable for indirect losses from using it. Nothing here
+      takes away rights you have under the consumer law of your country.
+    </p>
+
+    <h2>11. Changes to these terms</h2>
+    <p>
+      If we change these terms, we will tell you in the app at least 30 days before the change takes effect, and say
+      why. If you do not agree, you can export your data and delete your account before then.
+    </p>
+
+    <h2>12. Contact</h2>
+    <p>
+      Questions about these terms: <a href="mailto:hello@dafaspace.com">hello@dafaspace.com</a>.
+    </p>
+
+    <footer>
+      © 2026 Daniel Fainberg (dafaspace). All rights reserved.
+    </footer>
+
+  </main>
+</body>
+</html>
