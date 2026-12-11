@@ -3347,7 +3347,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_terms" data-i18n-html="1">
           <a href="https://cinemail.app/terms.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Terms of Use</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.58-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.59-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -22225,6 +22225,12 @@ async function surpriseMe() { return surpriseMeEngine(); }
     // Дошёл последний наш откат: отложенные записи встают на его место.
     if (backs > 0 && --backs === 0) flush();
     if (ignore > 0) { ignore--; return; }
+    // ВПЕРЁД, А НЕ НАЗАД (11 дек, свайп «назад» в сборке iOS). Жест от правого края и кнопка
+    // «вперёд» в Safari тоже присылают popstate, и без этой проверки он закрывал верхний слой,
+    // как «назад». Запись впереди - это слой, который уже закрыт: открыть его заново нечем,
+    // поэтому просто возвращаемся туда, где были.
+    const st = history.state;
+    if (st && st.cm && st.d > stack.length) { ignore++; goBack(1); return; }
     const top = stack.pop();
     if (!top) return;               // уровней больше нет - пусть уходит, это и есть выход
     closing = true;
