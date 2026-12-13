@@ -3374,7 +3374,7 @@ button.modal-x { position: absolute; top: 12px; inset-inline-end: 10px; width: 3
         <div style="margin-top:6px" data-i18n="about_terms" data-i18n-html="1">
           <a href="https://cinemail.app/terms.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Terms of Use</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.60-test</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.61-test</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -20145,7 +20145,16 @@ function _loadMapLibre() {
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = MAPS_LIB + 'maplibre-gl.css' + MAPS_LIB_V;
     document.head.appendChild(css);
     const s = document.createElement('script'); s.src = MAPS_LIB + 'maplibre-gl.js' + MAPS_LIB_V;
-    s.onload = () => window.maplibregl ? res(window.maplibregl) : rej(new Error('maplibre'));
+    // МОДУЛЬ ПИСЬМА СПРАВА НАЛЕВО (13 дек, Дафа «1 да»): без него MapLibre рисует иврит и арабский задом
+    // наперёд, причём во всех языках, где на карте есть местное имя. Файл свой, wasm внутри, без сети.
+    // Не загрузился - подписи на иврите и арабском остаются английскими (_mapsLabelLang).
+    s.onload = () => {
+      const ml = window.maplibregl;
+      if (!ml) return rej(new Error('maplibre'));
+      let p;
+      try { p = ml.setRTLTextPlugin(new URL(MAPS_LIB + 'maplibre-rtl-text.js' + MAPS_LIB_V, document.baseURI).href, false); } catch (e) { p = Promise.reject(e); }
+      Promise.resolve(p).then(() => { _mapsRtlOK = true; }, () => {}).finally(() => res(ml));
+    };
     s.onerror = () => { _mlP = null; rej(new Error('maplibre')); };
     document.head.appendChild(s);
   });
@@ -20180,9 +20189,10 @@ function _mapsFeatures() {
 
 // OpenFreeMap positron, перекрашенный в цвета Cinemail - тот же приём, что в макете
 // docs/mockups/lisbon-screens.html. Иконки POI спрятаны: на карте мест съёмок они шум.
-// ИВРИТ И АРАБСКИЙ НА КАРТЕ - ПО-АНГЛИЙСКИ (13 дек). MapLibre без отдельного модуля (mapbox-gl-rtl-text)
-// пишет буквы справа налево задом наперёд: «דנלניפ» вместо «פינלנד». Пока модуля нет, подписи на английском.
-function _mapsLabelLang() { return (_lang === 'he' || _lang === 'ar') ? 'en' : _lang; }
+// ИВРИТ И АРАБСКИЙ НА КАРТЕ (13 дек). MapLibre без модуля maplibre-rtl-text.js пишет буквы справа налево
+// задом наперёд: «דנלניפ» вместо «פינלנד». Модуль не загрузился - подписи на английском.
+let _mapsRtlOK = false;
+function _mapsLabelLang() { return (_lang === 'he' || _lang === 'ar') && !_mapsRtlOK ? 'en' : _lang; }
 function _mapsPaint(map) {
   for (const l of map.getStyle().layers) {
     const id = l.id;
