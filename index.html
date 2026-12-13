@@ -47,6 +47,29 @@
 @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 300 600; font-display: swap;
   src: url('/fonts/dm-sans-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* ── Справа налево: иврит и арабский (13 дек 2026, Дафа «2 а») ───────────────────────────────────
+   Отступы и позиции уже логические (inline-start/end), здесь только то, что логическими свойствами
+   не выражается: направленные значки и шевроны, переключатель, бегущая полоска, конверт загрузки,
+   межбуквенный интервал арабского (разрывает связки букв). */
+[dir=rtl] .ic-dir, [dir=rtl] .srch-chev, [dir=rtl] .chev { transform: scaleX(-1); }
+[dir=rtl] .srch-chev, [dir=rtl] .chev { display: inline-block; }
+[dir=rtl] .toggle input:checked + .toggle-slider::before { transform: translateX(-20px); }
+[dir=rtl] .progress-bar { animation-name: progressSlideRtl; }
+@keyframes progressSlideRtl { 0%{transform:translateX(200%)} 100%{transform:translateX(-350%)} }
+#ip-barwrap { direction: ltr; }
+[dir=rtl] #ip-barwrap { transform: scaleX(-1); }
+html[lang=ar] *, html[lang=ar] *::before, html[lang=ar] *::after { letter-spacing: 0 !important; }
+/* Название фильма или имя на другом письме внутри строки: направление по первой букве. */
+[dir=rtl] input, [dir=rtl] textarea { unicode-bidi: plaintext; }
+/* Название фильма, имя, город и сообщение приходят на любом письме. Справа налево английская строка
+   «2001: A Space Odyssey» иначе собирается как «A Space Odyssey :2001». plaintext берёт направление
+   у первой буквы строки; text-align: right держит такие строки у того же края, что и всё остальное. */
+[dir=rtl] :is(.card-title, .crew-val, .hist-title, .maps-film-t, .maps-film-p, .maps-place-n, .maps-place-m,
+  .stats-bar-name, .detail-plot, .modal-title, .sheet-title, .list-tab, .list-chip, .srch-chip,
+  .fb-reply-text, .inv-msg-bubble) { unicode-bidi: plaintext; }
+[dir=rtl] :is(.card-title, .crew-val, .hist-title, .maps-film-t, .maps-film-p, .maps-place-n, .maps-place-m,
+  .stats-bar-name, .detail-plot) { text-align: right; }
 </style>
 <!-- Партнёры DM Sans и Bebas Neue для кириллицы, грузинского, иврита и японского: свои файлы,
      байт в байт как в Tunemail. У каждого unicode-range, так что латинская страница не качает
@@ -60,8 +83,8 @@ html, body { height: 100%; overflow-x: clip; overscroll-behavior-x: none; }
 /* ── CSS Variables ──────────────────────────────────────────────────── */
 :root {
   /* Общие для семейства -mail (_HQ, 3 нояб 2026): текст и заголовки, с партнёрами по письменностям. */
-  --font-text:       'DM Sans', 'Geist', 'Noto Sans Georgian', 'IBM Plex Sans Hebrew', 'Noto Sans JP', system-ui;
-  --font-display:    'Bebas Neue', 'Sofia Sans Extra Condensed', 'Noto Sans Georgian', 'IBM Plex Sans Hebrew', 'Noto Sans JP', system-ui;
+  --font-text:       'DM Sans', 'Geist', 'Noto Sans Georgian', 'IBM Plex Sans Hebrew', 'Noto Sans Arabic', 'Noto Sans JP', system-ui;
+  --font-display:    'Bebas Neue', 'Sofia Sans Extra Condensed', 'Noto Sans Georgian', 'IBM Plex Sans Hebrew', 'Beiruti', 'Noto Sans JP', system-ui;
   --bg:              #0d0d1a;
   --surface:         #13131f;
   --surface2:        #1a1a2e;
@@ -505,9 +528,9 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
 /* Своя кнопка очистки: у Android она своя, у iPhone в Safari её нет (2 нояб). Родную прячем, чтобы
    на Android не было двух. id в селекторе - чтобы перебить position:relative общего правила кнопок. */
 .search-field { position: relative; flex: 1; min-width: 0; display: flex; }
-.search-field input { width: 100%; padding-right: 40px; }
+.search-field input { width: 100%; padding-inline-end: 40px; }
 #search-input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
-#search-clear { position: absolute; right: 2px; top: 0; bottom: 0; margin: auto 0; width: 36px; height: 36px; padding: 0;
+#search-clear { position: absolute; inset-inline-end: 2px; top: 0; bottom: 0; margin: auto 0; width: 36px; height: 36px; padding: 0;
   background: none; border: none; color: var(--muted); cursor: pointer; }
 #search-clear[hidden] { display: none; }
 .search-row input::placeholder { color: var(--muted); }
@@ -576,13 +599,13 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
 /* К ВЕРХНЕМУ ПРАВОМУ УГЛУ (Dafa, Android, 7 нояб). По центру ряд ездил вместе с высотой строки:
    название в одну строку и в две ставило кнопки на разную высоту, и столбец под пальцем ломался.
    Сверху они стоят на одной линии с верхом постера в каждой строке. */
-.card-actions { display: flex; flex-direction: row; gap: 12px; flex-shrink: 0; margin-left: 4px; align-items: center; align-self: flex-start; }
+.card-actions { display: flex; flex-direction: row; gap: 12px; flex-shrink: 0; margin-inline-start: 4px; align-items: center; align-self: flex-start; }
 /* УЗКИЙ ЭКРАН (#126): при 250px (Safari, текст 150%) ряд из трёх кнопок оставлял названию 16px, при
    320px 86. Уже 330px кнопки уходят второй строкой под текст, и название получает всю ширину. */
 @media (max-width: 330px) {
   .card:has(> .card-actions) { flex-wrap: wrap; row-gap: 8px; }
   .card:has(> .card-actions) > div:first-child { flex: 1 1 100% !important; }   /* у строки flex:1 в инлайне */
-  .card > .card-actions { margin-left: 50px; }
+  .card > .card-actions { margin-inline-start: 50px; }
 }
 
 .btn-watchlist, .btn-watched {
@@ -731,7 +754,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
 .hist-del {
   background: none; border: none; color: var(--muted);
   cursor: pointer; font-size: 18px; line-height: 1;
-  padding: 0 0 0 8px;
+  padding-block: 0; padding-inline: 8px 0;
 }
 @media (hover: hover) { .hist-del:hover { color: var(--text); } }
 .hist-note { color: #999; font-size: 12px; margin-top: 3px; font-style: italic; }
@@ -793,7 +816,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
 .stats-bar-name { flex: 1; min-width: 0; font-size: 12px; color: #ddd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stats-bar-track { width: 80px; height: 3px; background: rgba(255,255,255,0.07); border-radius: 2px; flex-shrink: 0; }
 .stats-bar-fill { height: 100%; background: var(--primary); border-radius: 2px; }
-.stats-bar-count { font-size: 11px; color: var(--muted); flex-shrink: 0; min-width: 38px; white-space: nowrap; text-align: right; }   /* «12 фильмов» не переносится (#134) */
+.stats-bar-count { font-size: 11px; color: var(--muted); flex-shrink: 0; min-width: 38px; white-space: nowrap; text-align: end; }   /* «12 фильмов» не переносится (#134) */
 
 /* ── Loading ────────────────────────────────────────────────────────── */
 .loading-box {
@@ -896,7 +919,7 @@ button.is-pressed, .avatar-emoji-btn.is-pressed, .avatar-color-dot.is-pressed { 
 .modal-top { position: sticky; top: 0; height: 0; z-index: 2; }
 /* button.modal-x, не .modal-x: общее button:not(.av-glyph) { position: relative } сильнее одного класса,
    и крестик стоял relative со сдвигом right:10px - за левым краем окна (стенд, 27 нояб; с v0.71.20). */
-button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height: 36px; padding: 0; border: none; border-radius: 50%;
+button.modal-x { position: absolute; top: 12px; inset-inline-end: 10px; width: 36px; height: 36px; padding: 0; border: none; border-radius: 50%;
   background: color-mix(in srgb, var(--surface) 82%, transparent); color: var(--muted); cursor: pointer; }
 .modal.dragging, .modal-sheet.dragging, .sheet-drag.dragging { animation: none; transition: none; }
 .modal.settling, .modal-sheet.settling, .sheet-drag.settling { transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1); }
@@ -1194,7 +1217,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
   display: none;
   position: absolute;
   top: -5px;
-  right: -7px;
+  inset-inline-end: -7px;
   background: var(--primary);
   color: #111;
   border-radius: 8px;
@@ -1261,7 +1284,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
 .toggle-slider::before {
   content: ''; position: absolute;
   width: 18px; height: 18px;
-  left: 3px; top: 3px;
+  inset-inline-start: 3px; top: 3px;
   background: #fff; border-radius: 50%; transition: transform 0.2s;
 }
 .toggle input:checked + .toggle-slider { background: var(--primary); }
@@ -1310,7 +1333,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
   background: rgba(245,197,24,0.04);
   border-color: var(--primary-border);
 }
-.inv-collapse { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0 -4px auto; padding: 8px 2px; background: none; border: none; color: var(--muted); font-size: 12px; font-family: var(--font-text); cursor: pointer; }
+.inv-collapse { display: inline-flex; align-items: center; gap: 4px; margin-block: 6px -4px; margin-inline: auto 0; padding: 8px 2px; background: none; border: none; color: var(--muted); font-size: 12px; font-family: var(--font-text); cursor: pointer; }
 .inv-thread { display: flex; flex-direction: column; }
 .inv-thread {
   margin-top: 10px;
@@ -1547,9 +1570,9 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
      constraint is removed instead: the glyph now inherits the tab's own colour at 5.65:1
      and stays subordinate by being 5 hairline dots next to a word. */
   font-size: 12px;
-  margin-right: 1px;
   padding: 6px 5px;
-  margin: -6px 1px -6px -8px;
+  margin-block: -6px;
+  margin-inline: -8px 1px;
   line-height: 1;
 }
 .list-tab.tab-dragging {
@@ -1626,7 +1649,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
 }
 .movie-drag-clone {
   position: fixed;
-  left: 0; right: 0;
+  inset-inline-start: 0; inset-inline-end: 0;
   z-index: 9998;
   pointer-events: none;
   box-shadow: 0 8px 32px rgba(0,0,0,0.55);
@@ -1657,7 +1680,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
 .list-tab.watched {
   border-color: rgba(245,197,24,0.35);
   color: #888;
-  margin-left: 4px;
+  margin-inline-start: 4px;
 }
 .list-tab.watched.active {
   background: rgba(245,197,24,0.15);
@@ -1699,7 +1722,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
   color: var(--accent-text); white-space: nowrap;
 }
 .list-picker-opt {
-  width: 100%; text-align: left;
+  width: 100%; text-align: start;
   background: rgba(255,255,255,0.04);
   border: 1px solid var(--border);
   border-radius: 10px; color: var(--text);
@@ -1763,7 +1786,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
   font-family: var(--font-text); font-size: 12.5px;
   cursor: pointer; transition: background 0.15s, color 0.15s;
 }
-.fb-type-btn::after { left: 0; right: 0; width: auto; min-width: 0; transform: translateY(-50%); }
+.fb-type-btn::after { inset-inline-start: 0; inset-inline-end: 0; width: auto; min-width: 0; transform: translateY(-50%); }
 .fb-type-btn.on { background: var(--primary-soft); color: var(--primary); }
 
 /* ── Feedback reply card ────────────────────────────────────────────── */
@@ -1772,7 +1795,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
   padding: 8px 12px;
   background: rgba(245,197,24,0.05);
   border-radius: 6px;
-  border-left: 2px solid var(--primary);
+  border-inline-start: 2px solid var(--primary);
 }
 .fb-reply-label { font-size: 10px; color: var(--primary); margin-bottom: 3px; font-weight: 600; }
 .fb-reply-text { font-size: 12px; color: #ddd; }
@@ -1874,7 +1897,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
 }
 /* Bottom controls */
 .ob-bottom {
-  position: absolute; bottom: 0; left: 0; right: 0;
+  position: absolute; bottom: 0; inset-inline-start: 0; inset-inline-end: 0;
   padding: 20px 28px max(28px, env(safe-area-inset-bottom));
   display: flex; flex-direction: column; align-items: center; gap: 18px;
   background: linear-gradient(to top, var(--bg) 70%, transparent);
@@ -1981,9 +2004,9 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
 .ob-mock-stats { display: flex; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
 .ob-mock-stat {
   flex: 1; padding: 8px 4px; text-align: center;
-  background: var(--surface2); border-right: 1px solid var(--border);
+  background: var(--surface2); border-inline-end: 1px solid var(--border);
 }
-.ob-mock-stat:last-child { border-right: none; }
+.ob-mock-stat:last-child { border-inline-end: none; }
 .ob-mock-stat-n { font-size: 15px; font-weight: 700; color: var(--primary); }
 .ob-mock-stat-l { font-size: 10px; color: var(--muted); margin-top: 1px; }
 /* Streaming icons row (soundtracks) */
@@ -2024,7 +2047,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
   background: rgba(255,255,255,0.05); position: relative; overflow: hidden;
 }
 .ob-mock-bar-fill {
-  position: absolute; left: 0; top: 0; bottom: 0;
+  position: absolute; inset-inline-start: 0; top: 0; bottom: 0;
   background: linear-gradient(90deg, var(--primary) 0%, var(--primary-dark) 100%);
   border-radius: 3px;
 }
@@ -2051,7 +2074,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
 /* ── Avatar Picker ────────────────────────────────────────────────────────────── */
 .avatar-wrap { position:relative; display:inline-block; cursor:pointer; margin:0 auto 12px; }
 .avatar-edit-badge {
-  position:absolute; bottom:1px; right:1px;
+  position:absolute; bottom:1px; inset-inline-end:1px;
   width:22px; height:22px; border-radius:50%;
   background:var(--surface2); border:1.5px solid var(--border);
   display:flex; align-items:center; justify-content:center;
@@ -2063,7 +2086,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
   display:none; background:var(--surface2);
   border:1px solid var(--border); border-radius:12px;
   padding:14px 14px 10px; margin-bottom:16px;
-  text-align:left;
+  text-align:start;
 }
 .avatar-picker-wrap.open { display:block; }
 .avatar-picker-label {
@@ -2159,13 +2182,13 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
   cursor: zoom-out;
 }
 #lightbox-title {
-  position: absolute; bottom: 28px; left: 0; right: 0;
+  position: absolute; bottom: 28px; inset-inline-start: 0; inset-inline-end: 0;
   text-align: center; color: rgba(255,255,255,0.7);
   font-size: 13px; font-weight: 500; padding: 0 32px;
   pointer-events: none;
 }
 #lightbox-close {
-  position: absolute; top: 8px; right: 8px;
+  position: absolute; top: 8px; inset-inline-end: 8px;
   width: 32px; height: 32px; border-radius: 50%;
   background: rgba(0,0,0,0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   border: 1px solid rgba(255,255,255,0.15);
@@ -2200,7 +2223,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
 .names-more {
   display: inline-flex; align-items: center; justify-content: center;
   font: inherit; font-size: 11px; line-height: 1;
-  margin-left: 6px; padding: .35em .7em;
+  margin-inline-start: 6px; padding: .35em .7em;
   border: 1px solid var(--border); border-radius: 999px;
   background: none; color: var(--muted); cursor: pointer;
   -webkit-appearance: none; appearance: none;
@@ -2261,8 +2284,8 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
 .srch-sect:first-child { margin-top: 2px; }
 /* «Понято»: что из запроса пошло в дело. Крестик снимает кусок и перезапускает поиск. */
 .srch-got { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 6px; }
-.srch-got-l { font: 13px var(--font-display); letter-spacing: .8px; color: var(--muted); margin-right: 2px; }
-.srch-tok { gap: 4px; min-height: 30px; padding: 0 6px 0 11px; border-radius: 999px; background: var(--primary-soft, rgba(245,197,24,.1));
+.srch-got-l { font: 13px var(--font-display); letter-spacing: .8px; color: var(--muted); margin-inline-end: 2px; }
+.srch-tok { gap: 4px; min-height: 30px; padding-block: 0; padding-inline: 11px 6px; border-radius: 999px; background: var(--primary-soft, rgba(245,197,24,.1));
   border: 1px solid var(--primary-border); color: var(--primary); font: 13px var(--font-text); cursor: pointer; }
 .srch-tok svg { width: 14px; height: 14px; opacity: .75; }
 .srch-skip { font-size: 12px; color: var(--muted); margin: 0 2px 8px; }
@@ -2270,9 +2293,9 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
 .srch-note span { color: var(--muted); }
 .srch-line { width: 100%; justify-content: flex-start; gap: 10px; min-height: 46px; padding: 0 12px; margin-top: 9px;
   border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text);
-  font: 14px var(--font-text); cursor: pointer; text-align: left; }
+  font: 14px var(--font-text); cursor: pointer; text-align: start; }
 .srch-line svg { width: 18px; height: 18px; color: var(--primary); flex: none; }
-.srch-line .srch-chev { margin-left: auto; color: var(--muted); }
+.srch-line .srch-chev { margin-inline-start: auto; color: var(--muted); }
 .srch-more { width: 100%; min-height: 44px; margin-top: 10px; border-radius: 12px; border: 1px solid var(--border); background: none;
   color: var(--text); font: 15px var(--font-display); letter-spacing: 1px; text-indent: 1px; cursor: pointer; }
 .srch-end { font-size: 12px; color: var(--muted); text-align: center; padding: 12px 0 2px; }
@@ -2309,18 +2332,18 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
 .maps-photo-by { display: block; margin: -6px 0 10px; font-size: 10px; color: var(--muted); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .maps-acts { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 4px; }
 .maps-legend { margin-top: 10px; font-size: 12px; line-height: 1.6; color: var(--muted); }
-.maps-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #F5C518; vertical-align: -1px; margin-right: 3px; }
+.maps-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #F5C518; vertical-align: -1px; margin-inline-end: 3px; }
 .maps-dot.w { background: none; border: 2px solid #F5C518; box-sizing: border-box; }
 .maps-dot.c { font: 700 8px/10px var(--font-text); color: #F5C518; text-align: center; width: 13px; height: 13px; background: rgba(245,197,24,0.18); border: 1.5px solid #F5C518; box-sizing: border-box; vertical-align: -2px; }
 .maps-dot.t { width: 13px; height: 13px; background: rgba(245,197,24,0.10); border: 1px solid rgba(245,197,24,0.6); box-sizing: border-box; vertical-align: -2px; }
 .maps-more-btn { width: 100%; min-height: 44px; margin-top: 4px; border-radius: 12px; border: 1px solid var(--border); background: none;
   color: var(--text); font: 15px var(--font-display); letter-spacing: 1px; text-indent: 1px; cursor: pointer; }
 .maps-film-y { color: var(--muted); font-size: 12px; }
-.maps-badge { margin-left: auto; font-size: 10px; color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+.maps-badge { margin-inline-start: auto; font-size: 10px; color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
 .maps-more { color: var(--muted); font-size: 12px; padding: 10px 2px; }
 .maps-credit { flex: none; color: var(--muted); font-size: 10px; padding: 6px 14px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
 .maps-head { display: flex; align-items: flex-start; gap: 8px; }
-.maps-x { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; margin: -8px -10px 0 auto;
+.maps-x { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; margin-block: -8px 0; margin-inline: auto -10px;
           border: none; background: none; color: var(--muted); cursor: pointer; }
 .maps-back + .maps-back { margin-inline-start: 20px; }
 .maps-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; margin: -10px 0 2px; border: none; background: none;
@@ -2439,6 +2462,8 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <button class="lang-btn" data-lang="pt" onclick="setLang('pt')">PT</button>
         <button class="lang-btn" data-lang="tr" onclick="setLang('tr')">TR</button>
         <button class="lang-btn" data-lang="ja" onclick="setLang('ja')">JA</button>
+        <button class="lang-btn" data-lang="he" onclick="setLang('he')">HE</button>
+        <button class="lang-btn" data-lang="ar" onclick="setLang('ar')">AR</button>
       </div>
     </div>
 
@@ -2462,7 +2487,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div class="list-check-section" style="margin-top:11px;margin-bottom:0">
           <div class="list-check-header" data-i18n="lists_header">Add to a list</div>
           <div class="list-check-row"><span class="list-check-icon">○</span><span style="font-size:13px">Date night</span></div>
-          <div class="list-check-row checked"><span class="list-check-icon">✓</span><span style="font-size:13px">Watch with friends</span><span style="font-size:10px;color:var(--muted);margin-left:auto" data-i18n="tag_added">added</span></div>
+          <div class="list-check-row checked"><span class="list-check-icon">✓</span><span style="font-size:13px">Watch with friends</span><span style="font-size:10px;color:var(--muted);margin-inline-start:auto" data-i18n="tag_added">added</span></div>
         </div>
         <div style="display:flex;gap:8px;margin-top:10px">
           <button class="btn-modal-primary" data-i18n="mark_watched" style="flex:1;padding:9px 8px;font-size:13px">Mark as Watched</button>
@@ -3182,7 +3207,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
        tap on the surrounding space bubble up and close, while a tap inside still does not. -->
   <div style="padding:20px;width:100%;display:flex;justify-content:center;min-height:100%">
     <div class="modal-sheet" style="max-width:360px;width:100%;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 40px);overflow-y:auto;-webkit-overflow-scrolling:touch;align-self:flex-start;position:relative" id="account-modal-sheet" onclick="event.stopPropagation()">
-      <button onclick="closeAccount()" data-i18n-aria="close" aria-label="Close" style="position:absolute;top:12px;right:12px;z-index:5;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,0.04);color:var(--muted);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s" onpointerenter="if(event.pointerType==='mouse'){this.style.color='var(--text)';this.style.borderColor='var(--accent-border)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.color='var(--muted)';this.style.borderColor='var(--border)'}"><span data-ic="x" data-ic-size="18"></span></button>
+      <button onclick="closeAccount()" data-i18n-aria="close" aria-label="Close" style="position:absolute;top:12px;inset-inline-end:12px;z-index:5;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,0.04);color:var(--muted);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s" onpointerenter="if(event.pointerType==='mouse'){this.style.color='var(--text)';this.style.borderColor='var(--accent-border)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.color='var(--muted)';this.style.borderColor='var(--border)'}"><span data-ic="x" data-ic-size="18"></span></button>
       <div style="text-align:center;padding:8px 0 20px">
         <div class="avatar-wrap" onclick="toggleAvatarPicker()">
           <div class="acc-avatar" id="acc-modal-avatar" style="margin:0">U</div>
@@ -3281,6 +3306,8 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <button class="lang-btn" data-lang="pt" onclick="setLang('pt')">PT</button>
         <button class="lang-btn" data-lang="tr" onclick="setLang('tr')">TR</button>
         <button class="lang-btn" data-lang="ja" onclick="setLang('ja')">JA</button>
+        <button class="lang-btn" data-lang="he" onclick="setLang('he')">HE</button>
+        <button class="lang-btn" data-lang="ar" onclick="setLang('ar')">AR</button>
       </div>
 
       <button onclick="replayOnboarding()" style="width:100%;padding:9px;border-radius:9px;background:none;border:1px solid var(--border);color:var(--muted);font-size:13px;font-family:var(--font-text);cursor:pointer;margin-bottom:14px;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:7px" onpointerenter="if(event.pointerType==='mouse'){this.style.borderColor='var(--accent-border)';this.style.color='var(--text)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.borderColor='var(--border)';this.style.color='var(--muted)'}"><span data-ic="film" data-ic-size="14"></span><span data-i18n="replay_onboarding">Replay Welcome Tour</span></button>
@@ -3329,7 +3356,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
         <div style="margin-top:6px" data-i18n="about_terms" data-i18n-html="1">
           <a href="https://cinemail.app/terms.html" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none">Terms of Use</a>
         </div>
-        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.59</span></div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted)">Cinemail <span id="app-version">v0.71.60</span></div>
       </div>
 
       <!-- The footer was: [Close] [Sign Out] side by side, then Delete account under them.
@@ -3378,7 +3405,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
 <div id="feedback-overlay" class="overlay overlay-center" style="display:none; align-items:center;" onclick="closeFeedback()">
   <div style="padding:20px;width:100%;display:flex;justify-content:center;cursor:default" onclick="event.stopPropagation()">
     <div class="modal-sheet" style="max-width:360px; display:flex; flex-direction:column; position:relative;">
-      <button onclick="closeFeedback()" data-i18n-aria="close" aria-label="Close" style="position:absolute;top:12px;right:12px;z-index:5;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,0.04);color:var(--muted);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s" onpointerenter="if(event.pointerType==='mouse'){this.style.color='var(--text)';this.style.borderColor='var(--primary-border)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.color='var(--muted)';this.style.borderColor='var(--border)'}"><span data-ic="x" data-ic-size="18"></span></button>
+      <button onclick="closeFeedback()" data-i18n-aria="close" aria-label="Close" style="position:absolute;top:12px;inset-inline-end:12px;z-index:5;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,0.04);color:var(--muted);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s" onpointerenter="if(event.pointerType==='mouse'){this.style.color='var(--text)';this.style.borderColor='var(--primary-border)'}" onpointerleave="if(event.pointerType==='mouse'){this.style.color='var(--muted)';this.style.borderColor='var(--border)'}"><span data-ic="x" data-ic-size="18"></span></button>
 
       <div style="flex-shrink:0;">
         <div style="font-family:var(--font-display);color:#F5C518;font-size:12px;letter-spacing:2px;margin-bottom:3px" data-i18n="fb_heading">FEEDBACK</div>
@@ -3412,7 +3439,7 @@ button.modal-x { position: absolute; top: 12px; right: 10px; width: 36px; height
       </div>
 
       <!-- История сообщений (скроллируется) -->
-      <div id="fb-replies" style="display:none; overflow-y:auto; max-height:40vh; padding-right:4px; border-top:1px solid var(--border); padding-top:12px;"></div>
+      <div id="fb-replies" style="display:none; overflow-y:auto; max-height:40vh; padding-inline-end:4px; border-top:1px solid var(--border); padding-top:12px;"></div>
 
     </div>
   </div>
@@ -5335,6 +5362,16 @@ Object.keys(_I18N_NEW3).forEach(l => { I18N[l] = Object.assign(I18N[l] || {}, _I
 // Ключи, заведённые после 3 нояб сразу на одиннадцати языках: применяются после _I18N_NEW3, иначе
 // pt, tr и ja ещё нет, и проверка if (I18N[l]) молча их пропускает.
 Object.keys(_I18N_LB_HINT).forEach(l => { I18N[l] = Object.assign(I18N[l] || {}, _I18N_LB_HINT[l]); });
+// Иврит и арабский - 13 дек 2026 (Дафа: «2 а», до подачи на ревью Apple). Каждый язык целиком,
+// все 663 ключа, как pt/tr/ja выше: машинный перевод, носители языка его ещё не читали (таблица
+// docs/i18n-he-ar-review.csv). Обращение без рода, где можно (инфинитив, безличное), иначе мужской род
+// единственного числа. Стрелка «назад» в обоих смотрит вправо (→), потому что текст идёт справа налево.
+// Примеры запросов английские: движок подборок понимает только английский (как у pt, tr, ja).
+const _I18N_RTL = {
+  he:{"auth_tagline": "לעקוב אחרי סרטים.<br>לקבל המלצות אישיות.<br>לשתף עם חברים.", "sign_in_title": "ברוכים השבים", "sign_up_title": "יצירת חשבון", "email": "אימייל", "password": "סיסמה", "display_name": "שם תצוגה", "back": "→ חזרה", "back_to_signin": "→ חזרה להתחברות", "new_here": "חדשים ב-Cinemail?", "create_acct_link": "יצירת חשבון", "have_acct": "כבר יש לך חשבון?", "sign_in_link": "התחברות", "check_inbox_title": "נא לבדוק את תיבת הדואר", "email_sent": "שלחנו קישור אישור לאימייל שלך.<br>יש ללחוץ עליו כדי להפעיל את החשבון.", "check_spam": "לא הגיע? כדאי לבדוק בתיקיית הספאם.", "sign_in": "התחברות", "sign_up": "יצירת חשבון", "close": "סגירה", "sign_out": "התנתקות", "tab_search": "חיפוש", "tab_picks": "המלצות", "tab_lists": "רשימות", "tab_inbox": "דואר נכנס", "tab_inbox_label": "דואר נכנס", "tab_watched": "✓ נצפו", "new_list_tab": "+ חדשה", "stat_watched": "נצפו", "stat_to_watch": "לצפייה", "stat_avg": "ממוצע ★", "stat_time": "זמן צפייה · הקשה", "cp_title": "פרופיל הקולנוע שלך", "cp_dir": "במאים מובילים", "cp_cine": "צלמים מובילים", "cp_comp": "מלחינים מובילים", "cp_act": "שחקנים מובילים", "search_btn": "חיפוש", "find_btn": "הצעה", "search_people": "אנשים", "search_films": "סרטים וסדרות", "your_rating": "הדירוג שלך", "notes": "הערות", "send_to": "שליחה אל", "msg_opt": "הודעה (לא חובה)", "display_name_lbl": "שם תצוגה", "backup_lbl": "גיבוי", "friends_lbl": "חברים", "add_friend": "הוספה", "save": "שמירה", "export_csv": "↓ ייצוא CSV", "import_csv": "↑ ייבוא CSV", "export_json": "↓ ייצוא JSON", "backfill_crew": "עדכון פרטי הסרטים", "ob0_body": "דואר לאוהבי קולנוע.", "ob1_title": "למצוא את הסרט שלך", "ob1_body": "שמעת על סרט? פשוט מחפשים. קוראים את התקציר, בודקים את הדירוג, מזהים שמות מוכרים בצוות השחקנים. אהבת? מוסיפים לרשימה.", "ob2_title": "הרשימות שלך", "ob2_body": "אין צורך לזכור כל סרט של \"את זה חייבים לראות\". פותחים את הרשימה הנכונה כשמגיע הזמן לבחור משהו להערב.", "ob3_title": "לדרג ולגלות", "ob3_body": "ראית? מסמנים כנצפה, נותנים דירוג וכמה מחשבות. כך מתגלים הבמאים, המלחינים, הצלמים והשחקנים המובילים שלך.", "ob4_title": "פסקולים", "ob4_body": "אהבת את המוזיקה? אפשר לפתוח אותה ב-Spotify, ב-Apple Music או ב-YouTube Music מדף הסרט.", "ob5_title": "פילמוגרפיות", "ob5_body": "הקשה על כל במאי, שחקן, מלחין או צלם מציגה את הפילמוגרפיה המלאה. הדרך המהירה ביותר למצוא את \"השחקנית ההיא\" ואת שאר העבודות שלה.", "ob6_title": "לשתף עם חברים", "ob6_body": "שולחים סרט לחבר, והוא מגיע ישר לדואר הנכנס שלו. בנית רשימה שכולם חייבים לראות? מוסיפים אליה חברים. אל תתקמצנו.", "ob7_title": "בטוח ושלך", "ob7_body": "הרשימות והביקורות שלך לא נעלמות: הן מסונכרנות לחשבון ואפשר לייצא אותן ל-Excel בכל רגע, יחד עם כל הסטטיסטיקה.", "ob8_title": "תפתיעו אותי", "ob8_body": "אין מושג מה לראות? הקישו על \"תפתיעו אותי\". ככל שיש יותר סרטים ברשימת הנצפים, ההפתעות טובות יותר.", "ob9_title": "מתחילים!", "ob9_body": "הכול מוכן. למה מחכים? הסרט לא יצפה בעצמו!", "ob_next": "הבא", "ob_start": "למצוא את הסרט הראשון", "ob_skip": "דילוג", "empty_list_title": "הרשימה ריקה", "empty_list_sub": "מחפשים סרטים ומוסיפים אותם לרשימה", "empty_list_btn": "לעיון בסרטים", "empty_shared_sub": "מחפשים סרט ומקישים על ≡ כדי להוסיף אותו לכאן", "nothing_yet": "עדיין אין כאן כלום", "mark_seen": "סימון סרטים כנצפו", "save_to_list": "שמירת סרטים ברשימה", "surprise": "תפתיעו אותי", "act_watched": "צפיתי", "act_addlist": "הוספה לרשימה", "act_inlist": "הרשימה שלי", "act_share": "שיתוף", "lang_label": "שפה", "search_ph": "שם סרט, אדם, מצב רוח…", "friend_search_ph": "חיפוש לפי שם כדי להוסיף…", "invite_to_app": "הזמנת חברים ל-Cinemail", "delete_account": "מחיקת החשבון", "replay_onboarding": "הצגת סיור הפתיחה שוב", "about_privacy": "<a href='https://cinemail.app/privacy.html' target='_blank' rel='noopener' style='color:var(--accent-text);text-decoration:none'>מדיניות פרטיות</a>", "about_tmdb": "נתוני סרטים, פוסטרים ופרטי צוות מ-<a href='https://www.themoviedb.org' target='_blank' rel='noopener' style='color:var(--accent-text);text-decoration:none'>TMDB</a>. Cinemail משתמשת ב-API של TMDB אך אינה מאושרת או מוסמכת על ידי TMDB.", "about_author": "נוצר על ידי <a href='https://dafaspace.com/about' target='_blank' rel='noopener' style='color:var(--accent-text);text-decoration:none'>dafaspace</a>.", "about_copyright": "© Daniel Fainberg. כל הזכויות שמורות.", "consent_privacy": "מדיניות פרטיות", "bad_word": "יש כאן מילה ש-Cinemail לא מתירה. נא לשנות אותה.", "report_prefill_req": "דיווח על בקשת חברות מ-{name}. מה קרה:", "consent_lead": "ביצירת חשבון אני מאשר/ת:", "consent_age": "שאני בן/בת 13 ומעלה", "consent_conduct": "שלא אטריד ולא אפגע באף אחד כאן", "consent_data": "אנחנו משתמשים באימייל שלך רק לכניסה ולעניינים הנוגעים לחשבון. לעולם לא נמכור את הנתונים שלך. אפשר למחוק את החשבון בכל עת.", "consent_why": "כללי החנויות וחוקי הפרטיות דורשים זאת מאפליקציות שבהן אנשים יכולים לכתוב זה לזה.", "consent_terms": "התנאים המלאים", "about_terms": "<a href='https://cinemail.app/terms.html' target='_blank' rel='noopener' style='color:var(--accent-text);text-decoration:none'>תנאי שימוש</a>", "empty_search_title": "למצוא את הסרט הבא", "recs_ph": "ז'אנר, מדינה, תקופה, נושא", "empty_search_sub": "מקלידים שם ומקישים על חיפוש", "shared_list_from": "שיתף/ה את הרשימה", "shared_all": "בחירת הכול", "shared_none": "ניקוי הבחירה", "shared_add": "הוספה לרשימות שלי", "shared_adding": "מוסיף…", "shared_done": "נוסף", "shared_failed": "לא ניתן להוסיף", "shared_list_gone": "הקישור הזה כבר לא זמין", "tv_season": "עונה", "tv_seasons": "עונות", "tv_episode": "פרק", "tv_episodes": "פרקים", "tv_next_episode": "הפרק הבא", "tv_status": "סטטוס", "tv_last_aired": "שודר לאחרונה", "tv_today": "היום", "tv_tomorrow": "מחר", "tv_in_days": "בעוד {n} ימים", "list_share_out": "שיתוף", "share_list_copied": "הקישור הועתק", "share_list_empty": "הרשימה ריקה", "share_list_failed": "לא ניתן ליצור את הקישור", "share_needs_account": "יש להתחבר כדי לשתף רשימה", "list_rename": "שינוי שם", "list_invite": "הזמנה", "list_link": "קישור", "list_delete": "מחיקה", "list_leave": "יציאה", "list_members_title": "חברים ברשימה", "list_remove": "הסרה", "confirm_remove": "להסיר?", "you_label": "(את/ה)", "role_owner": "בעלים", "role_member": "חבר/ה", "list_invite_to": "הזמנה אל", "list_invite_link_for": "קישור הזמנה עבור", "list_select_friend": "בחירת חבר/ה:", "list_generating": "יוצר…", "list_cancel": "ביטול", "inv_add_to_list": "הוספה לרשימה", "inv_decline": "דחייה", "inv_from": "מאת", "inv_to": "אל", "inv_declined": "נדחה", "inv_pending": "ממתין", "inv_added": "נוסף", "inv_accepted": "התקבל", "inv_sent": "נשלח", "inv_added_to": "נוסף אל", "inv_reaction": "תגובה", "inv_invited_you": "הזמין/ה אותך", "inv_join_list": "הצטרפות לרשימה", "forgot_link": "שכחת סיסמה?", "forgot_title": "איפוס סיסמה", "forgot_sub": "נא להזין את האימייל, ונשלח קישור לאיפוס.", "forgot_send": "שליחת קישור לאיפוס", "reset_title": "סיסמה חדשה", "reset_newpass": "סיסמה חדשה", "reset_confirm": "אימות סיסמה", "reset_update": "עדכון הסיסמה", "reset_email_sent": "שלחנו קישור לאיפוס סיסמה אל", "reset_done": "הסיסמה עודכנה", "err_enter_email": "נא להזין אימייל.", "err_pass_short": "הסיסמה חייבת להכיל לפחות 6 תווים.", "err_date_future": "תאריך הצפייה לא יכול להיות בעתיד.", "err_pass_same": "הסיסמה החדשה זהה לנוכחית. נא לבחור אחרת.", "err_pass_match": "הסיסמאות אינן תואמות.", "err_enter_name": "נא להזין שם.", "err_signin_fields": "נא להזין אימייל וסיסמה.", "err_name_taken": "השם \"{name}\" תפוס, ולכן השם שלך יהיה \"{suggested}\". יש להקיש שוב על יצירת חשבון כדי לאשר.", "email_sent_to": "שלחנו קישור אישור אל", "email_sent_activate": "יש ללחוץ עליו כדי להפעיל את החשבון.", "ph_min6": "לפחות 6 תווים", "toast_session_expired": "פג תוקף ההתחברות, נא להתחבר שוב", "alert_not_connected": "אין חיבור. נא להתנתק ולהתחבר שוב.", "alert_session_expired": "פג תוקף ההתחברות. נא להתחבר שוב.", "err_could_not_save": "לא ניתן לשמור: ", "err_could_not_delete": "לא ניתן למחוק: ", "toast_select_someone": "קודם יש לחפש ולבחור מישהו", "toast_already_friends": "כבר חברים, או שהבקשה ממתינה", "err_prefix": "שגיאה: ", "toast_friend_added": "החבר/ה נוספ/ה", "toast_request_declined": "הבקשה נדחתה", "toast_friend_removed": "החבר/ה הוסר/ה", "toast_link_copied": "הקישור הועתק", "toast_invite_not_found": "ההזמנה לא נמצאה", "err_failed_to_send": "השליחה נכשלה: ", "toast_err_invite_not_found": "שגיאה: ההזמנה לא נמצאה", "toast_feedback_reply": "התקבלה תשובה למשוב שלך", "toast_name_empty": "השם לא יכול להיות ריק", "toast_name_updated": "השם עודכן", "err_name_update": "לא ניתן לעדכן את השם: ", "toast_nothing_export": "עדיין אין מה לייצא", "err_export_failed": "הייצוא נכשל: ", "err_json_export_failed": "ייצוא JSON נכשל: ", "toast_crew_complete": "לכל הסרטים כבר יש פרטי צוות", "toast_no_valid_entries": "אין בקובץ רשומות שמישות", "toast_no_films_in_file": "לא נמצאו סרטים בקובץ", "toast_image_too_large": "התמונה גדולה מדי (עד 5MB)", "toast_write_something": "קודם צריך לכתוב משהו", "toast_feedback_thanks": "התקבל. אני קורא הכול בעצמי", "err_could_not_send": "לא ניתן לשלוח: ", "join_invalid_token": "קישור ההזמנה אינו תקף", "join_expired_token": "תוקף קישור ההזמנה פג", "join_token_exhausted": "קישור ההזמנה כבר נוצל עד הסוף", "ph_your_name": "השם שלך", "ph_feedback": "ספרו לי מה על הלב…", "ph_reply": "תשובה…", "ph_new_list": "שם הרשימה החדשה…", "ph_list_name": "שם הרשימה…", "confirm_delete": "למחוק?", "toast_enter_list_name": "נא להזין שם לרשימה", "toast_enter_a_name": "נא להזין שם", "toast_member_removed": "החבר/ה הוסר/ה מהרשימה", "toast_new_friend_request": "בקשת חברות חדשה, אפשר לראות בחשבון", "feedback": "משוב", "add_to_history": "הוספה להיסטוריה", "default_user": "משתמש", "about_cinemail": "אודות Cinemail", "fb_heading": "משוב", "fb_sub": "לשתף מחשבה או לדווח על באג", "fb_type": "סוג", "fb_message_lbl": "הודעה", "fb_attach": "צירוף צילום מסך", "fb_send": "שליחה", "fb_previous": "ההודעות הקודמות שלך", "retry": "לנסות שוב", "picks_limit": "הגעת למגבלת ההמלצות", "picks_limit_why": "התקציב השבועי הוא מה שמאפשר ל-Cinemail להישאר חינמית לכולם.", "got_it": "הבנתי", "my_list": "הרשימה שלי", "tag_personal": "אישית", "tag_added": "נוסף", "tag_active": "פעיל", "lbl_personal": "אישית", "tap_details": "הקשה לפרטים", "seasons_eps": "עונות / פרקים", "country_lang": "מדינה / שפה", "av_emoji": "אמוג'י", "av_color": "צבע", "av_remove_emoji": "הסרת האמוג'י", "create": "יצירה", "no_users_found": "לא נמצאו משתמשים", "add_friends_hint": "מוסיפים חברים בחשבון כדי לשתף איתם סרטים", "sign_in_first": "קודם יש להתחבר.", "import_needs_session": "הסרטים שלך נשמרים בחשבון Cinemail, ולכן צריך להיות מחובר/ת כדי לייבא.", "fb_history_failed": "לא ניתן לטעון את ההיסטוריה", "del_acct_type_email": "לאישור, נא להקליד את האימייל שלך", "del_acct_type_name": "לאישור, נא להקליד את השם שלך", "limit_ip_shared": "הרשת שלך הגיעה למגבלה המשותפת לעת עתה. מתאפס {reset}.", "limit_picks_reached": "הגעת למגבלת ההמלצות ({n} בשבוע). מתאפס {reset}.", "toast_friend_req_sent": "בקשת חברות נשלחה אל {name}", "toast_list_created": "הרשימה \"{name}\" נוצרה", "toast_list_renamed": "השם שונה ל-\"{name}\"", "toast_already_in_list": "כבר יש לך מקום ב-\"{name}\"", "toast_joined_list": "הצטרפת ל-\"{name}\"", "toast_invite_sent": "ההזמנה נשלחה אל {name}", "toast_list_deleted": "הרשימה \"{name}\" נמחקה", "toast_list_left": "יצאת מ-\"{name}\"", "toast_film_added_yours": "\"{title}\" נוסף לרשימה שלך", "toast_new_recs": "יש לך {n} הצעות סרטים חדשות", "toast_they_added": "{name} הוסיף/ה את \"{title}\" לרשימה", "toast_they_joined": "{name} הצטרף/ה ל-\"{title}\"", "toast_film_declined": "\"{title}\" נדחה", "toast_replied_to": "{name} הגיב/ה על \"{title}\"", "toast_sent_friend_req": "{name} שלח/ה לך בקשת חברות", "toast_accepted_friend": "{name} אישר/ה את בקשת החברות שלך", "toast_exported_n": "יוצאו {n} פריטים", "toast_crew_updated_n": "פרטי הצוות עודכנו עבור {n} סרטים", "someone": "מישהו", "err_timeout": "זה לקח יותר מדי זמן. כדאי לבדוק את החיבור ולנסות שוב.", "err_network": "אין חיבור", "reset_done_signin": "הסיסמה שונתה. אפשר להתחבר עם הסיסמה החדשה.", "err_link_expired": "תוקף הקישור פג או שכבר נעשה בו שימוש. אפשר לבקש קישור חדש למטה.", "err_email_taken": "לאימייל הזה כבר יש חשבון. כדאי לנסות להתחבר.", "err_email_bad": "כתובת האימייל לא נראית תקינה.", "err_too_many": "יותר מדי ניסיונות. נא לחכות כמה דקות ולנסות שוב.", "err_mail_failed": "לא הצלחנו לשלוח את אימייל האישור. הבעיה אצלנו, לא אצלך.", "err_try_again": "משהו השתבש. נא לנסות שוב.", "write_support": "לכתוב אל support@dafaspace.com", "cancel": "ביטול", "accept": "אישור", "copy": "העתקה", "share_invite": "שיתוף ההזמנה", "friend_wants": "רוצה להיות חבר/ה", "no_members": "עדיין אין חברים ברשימה", "no_lists": "עדיין אין רשימות. אפשר ליצור רשימה ולשתף אותה עם חברים.", "no_friends_share": "עדיין אין חברים ב-Cinemail. אפשר להזמין בקישור למטה.", "select_friend_invite": "בחירת חבר/ה להזמנה:", "add_friends_first": "קודם צריך להוסיף חברים כדי להזמין אותם", "invite_valid_48": "בתוקף ל-48 שעות", "invite_connect_hint": "כשיפתחו את הקישור, תהיו חברים בהקשה אחת.", "join_list_q": "הצטרפות לרשימה", "join_invited_sub": "הוזמנת לרשימת סרטים משותפת", "list_picker_title": "הוספה לרשימה", "filter_friends": "סינון חברים…", "searching": "מחפש…", "not_found": "לא נמצא", "friends_empty": "עדיין אין חברים. בעזרת קישור ההזמנה למטה אפשר להוסיף את האנשים שצופים איתך.", "friend_remove_suffix": "- להסיר מהחברים?", "friends_no_match": "אין חברים תואמים", "edit_modal_title": "עריכת ביקורת", "share_modal_title": "המלצה על סרט", "send_btn": "שליחה", "note_ph": "מה דעתך?", "share_msg_ph": "למה זה יתאים לך…", "add_modal_seen": "סימון כנצפה", "add_modal_list": "הוספה לרשימה", "ob8_picks": "המלצות אישיות בשבילך", "err_bad_login": "אימייל או סיסמה שגויים.", "signin_create_cta": "חדשים כאן? יצירת חשבון", "recs_empty_title": "לקבל המלצות אישיות", "recs_empty_sub": "קצר עובד הכי טוב (לעת עתה באנגלית בלבד): korean thriller, films about cats, french new wave, sci-fi from the 70s", "recs_thinking": "חושב…", "recs_still_thinking": "עוד חושב, רק רגע…", "based_on_label": "על סמך סרטים שנצפו", "recs_hint_empty": "מוסיפים סרטים שנצפו כדי לקבל המלצות אישיות", "picks_left_today": "המלצות אישיות שנותרו היום", "picks_left_week": "המלצות אישיות שנותרו השבוע", "why_theme": "נושא שמתאים לך: {theme}", "why_same": "אותו {role}: {name} ({films})", "why_ignored": "לא נלקח בחשבון: {words}", "role_director": "במאי", "role_composer": "מלחין", "role_dop": "צלם", "role_actor": "שחקן", "in_plan": "ברשימה שלך", "why_off_many": "מומלץ לפי {n} מהאהובים עליך: {films}", "why_off_one": "כי אהבת את {film}", "why_season": "מתאים לערבי {season}", "why_acclaimed": "זוכה לדירוג גבוה, משנות ה-{decade}", "why_for_query": "מתאים ל-\"{q}\"", "why_person": "עם {name}", "season_winter": "חורף", "season_spring": "אביב", "season_summer": "קיץ", "season_autumn": "סתיו", "email_did_you_mean": "התכוונת ל", "toast_list_limit": "אפשר להחזיק {n} רשימות משלך, ועוד הרשימה האישית. רשימות ששותפו איתך לא נספרות.", "lists_header": "הוספה לרשימות", "mark_watched": "סימון כנצפה", "picks_exhausted": "השתמשת בהמלצות של השבוע. הן יחזרו בשבוע הבא.", "toast_member_limit": "רשימה יכולה לכלול {n} אנשים, כולל אותך.", "toast_list_full": "הרשימה מלאה: {n} אנשים, כולל הבעלים.", "picks_random": "המלצות אקראיות", "picks_tonight": "המלצות להערב", "picks_for_you": "המלצות בשבילך", "where_to_watch": "איפה לצפות", "watch_attrib": "נתוני סטרימינג מ-JustWatch", "loading_lbl": "טוען…", "err_no_results_title": "אין תוצאות", "err_no_results_sub": "כדאי לנסות רק את השם, בלי השנה", "err_connection": "שגיאת חיבור", "err_generic": "שגיאה", "report": "דיווח", "report_prefill": "דיווח על הודעה מ-{name}. מה קרה:", "err_not_found_title": "לא נמצא", "err_no_results_for": "אין תוצאות עבור", "err_took_long_title": "לקח יותר מדי זמן", "err_took_long_sub": "כדאי לנסות שוב בעוד רגע", "recs_none_title": "לא נמצאו המלצות", "recs_none_sub": "קצר עובד הכי טוב: ז'אנר, מדינה, תקופה או נושא (לעת עתה באנגלית בלבד). לדוגמה: korean thriller, films about cats, sci-fi from the 70s", "recs_unavail_title": "ההמלצות לא זמינות", "recs_unavail_sub": "נא לנסות שוב מאוחר יותר", "inbox_empty_title": "עדיין אין שיחות", "inbox_empty_sub": "משתפים סרט מתוצאות החיפוש או מהרשימה כדי להתחיל שיחה", "continue_as_guest": "להתחיל בלי חשבון", "guest_label": "אורח", "guest_banner": "רק המכשיר הזה יכול לפתוח את זה", "guest_join_btn": "הצטרפות ל-Cinemail", "guest_save_sub": "שמירה בטוחה של הסרטים שלך בכל המכשירים, ושיתוף עם חברים.", "guest_join_free": "הצטרפות בחינם", "guest_maybe_later": "אולי אחר כך", "guest_already_acct": "כבר יש לך חשבון?", "del_acct_guest": "התחברת כאורח, ולכן אין אימייל להתחבר איתו שוב. אי אפשר לבטל את הפעולה ושום דבר לא יוחזר.", "ob_mock_mylist": "הרשימה שלי", "ob_mock_name": "השם שלך", "block": "חסימה", "block_q": "לחסום את {name}?", "block_warn": "לא יוכלו לשלוח לך סרטים, הודעות או בקשות חברות. אפשר לבטל זאת בחשבון.", "block_done": "נחסם", "block_failed": "לא ניתן לחסום", "unblock": "ביטול חסימה", "err_not_allowed": "אין הרשאה", "unblock_note": "ביטול החסימה מסיר את החסימה אבל לא מחזיר את החברות. יהיה צורך לשלוח בקשה חדשה.", "unblock_done": "החסימה בוטלה", "blocked_header": "אנשים חסומים", "block_someone": "מישהו", "del_acct_q": "למחוק את החשבון?", "del_acct_warn": "הפעולה תמחק לצמיתות את היסטוריית הצפייה, כל הרשימות, החברים ונתוני החשבון. אי אפשר לבטל אותה.", "del_acct_confirm": "מחיקת החשבון שלי", "del_acct_working": "מוחק…", "del_acct_done": "החשבון נמחק.", "del_acct_failed": "לא ניתן למחוק את החשבון", "picks_random_hint": "בלי סרטים שנצפו, ההמלצות אקראיות. מסמנים 5-10 סרטים כנצפו, וההמלצות מתאימות את עצמן לטעם שלך.", "picks_hint_got": "הבנתי", "backup_hint": "שמירת גיבוי Excel של הרשימות שלך, או שחזור מקובץ גיבוי.", "backup_json_nerd": "גיבוי JSON (מתקדם)", "backup_restoring": "משחזר את הגיבוי שלך…", "backup_err_lists": "לא ניתן לקרוא את הרשימות שלך, ולכן לא שונה דבר. כדאי לבדוק את החיבור ולנסות שוב.", "backup_saving": "שומר…", "backup_safe_hint": "אפשר להמשיך להשתמש באפליקציה, הודעה תופיע כשהפעולה תסתיים. רק לא לסגור את האפליקציה.", "lb_import_btn": "↑ ייבוא מ-Letterboxd", "lb_matching": "מתאים סרטים…", "lb_not_lb": "זה לא נראה כמו קובץ CSV של Letterboxd.", "imdb_import_btn": "↑ ייבוא מ-IMDb", "imdb_not_imdb": "זה לא נראה כמו קובץ CSV של IMDb.", "imp_pick_imdb": "נא לבחור את קובץ ה-.csv שייצאת מ-IMDb (Your Ratings או Watchlist).", "imp_none_found": "לא נמצאו סרטים בקובץ.", "imp_found": "נמצאו {n} סרטים. מתאים…", "imp_saving": "שומר {n} סרטים…", "imp_added": "נוספו", "imp_updated": "עודכנו", "imp_notfound": "לא נמצאו", "imp_nothing": "לא יובא דבר", "imp_failed": "הייבוא נכשל", "imp_bad_file": "לא ניתן לקרוא את הקובץ כגיבוי של Cinemail", "share_link_btn": "שיתוף קישור לסרט הזה", "share_outside_lbl": "לא ב-Cinemail?", "share_outside_hint": "שולחים קישור שכל אחד יכול לפתוח, וההודעה שלך מצורפת אליו.", "share_outside_btn": "העתקת קישור לשליחה לכל מקום", "surprise_need_title": "ההמלצות נעשות אישיות מ-5 סרטים", "picks_hint_early": "כרגע Cinemail קוראת את הז'אנרים, התקופות והמדינות שלך. סביב 15 סרטים היא מתחילה לזהות את הבמאים והמלחינים האהובים עליך, ואז ההמלצות מרגישות אישיות. יש לך {n}.", "picks_hint_mid": "כמעט שם: בסביבות 15 סרטים במאים ומלחינים חוזרים נעשים גלויים, וההמלצות מתחדדות בבירור. יש לך {n}.", "surprise_need_sub": "{n} מתוך {need} מסמנים כמה סרטים כנצפו, וככל שמוסיפים יותר, ההמלצות טובות יותר.", "sending": "שולח…", "share_pick_friend": "יש לבחור לפחות חבר/ה אחד/ת", "share_sent_to": "נשלח אל", "share_failed": "לא ניתן לשלוח", "share_link_copied": "הקישור הועתק", "imp_reading": "קורא את הקובץ…", "imp_where": "הסרטים נמצאים ב-{list} וב-{watched}.", "about_maps": "מפות: <a href=\"maplibre-LICENSE.txt\" style=\"color:var(--accent-text);text-decoration:none\" target=\"_blank\" rel=\"noopener\">MapLibre GL</a> (רישיון BSD), אריחים מ-OpenFreeMap, © תורמי <a href=\"https://www.openstreetmap.org/copyright\" style=\"color:var(--accent-text);text-decoration:none\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a>. מקומות צילום: Wikidata דרך <a href=\"https://moviescenemap.com\" style=\"color:var(--accent-text);text-decoration:none\" target=\"_blank\" rel=\"noopener\">Movie Scene Map</a>. תמונות המקומות: <a href=\"https://commons.wikimedia.org\" style=\"color:var(--accent-text);text-decoration:none\" target=\"_blank\" rel=\"noopener\">Wikimedia Commons</a>, היוצר והרישיון מתחת לכל תמונה.", "maps_route": "מסלול", "maps_wiki": "ויקיפדיה", "maps_city_more": "מקומות נוספים בעיר הזו ({n})", "maps_legend": "{s} מקום מדויק, לפי Wikidata · {w} מוזכר בערך בוויקיפדיה. איזו סצנה צולמה איפה, לא מתועד.", "maps_photo": "צילום: {by}, {lic}, Wikimedia Commons", "maps_find_me": "להראות איפה אני", "maps_loc_off": "המיקום אינו זמין", "maps_loc_denied": "Cinemail לא רואה איפה את/ה. יש לאפשר מיקום בהגדרות הדפדפן או הטלפון.", "tab_maps": "מפות", "maps_all": "כל הסרטים", "maps_stats": "{f} סרטים וסדרות · {p} מקומות", "maps_hint": "מקישים על נקודה כדי לראות מה צולם שם.", "maps_per_wiki": "לפי ויקיפדיה", "maps_place_note": "צולם כאן. איזו סצנה, לא מתועד.", "maps_film_note": "צולם במקומות האלה. איזו סצנה איפה, לא מתועד.", "maps_more": "+{n} נוספים", "maps_loading": "טוען את המפה…", "maps_failed": "לא ניתן לטעון את המפה. כדאי לבדוק את החיבור ולפתוח את הלשונית שוב.", "maps_film_block": "מקומות צילום", "maps_on_map": "על המפה", "maps_also": "צולם גם במקומות", "maps_credit": "מקומות: Wikidata, דרך Movie Scene Map", "maps_cat_city": "עיר", "maps_cat_landmark": "אתר מפורסם", "maps_cat_nature": "טבע", "maps_cat_castle": "טירה", "maps_cat_studio": "אולפן", "maps_cat_street": "רחוב או כיכר", "maps_cat_bridge": "גשר", "maps_near": "בקרבתך", "maps_near_none": "אין מקומות צילום בטווח 50 ק\"מ. הקרובים ביותר:", "maps_cat_region": "אזור", "maps_cat_fiction": "מקום בדיוני", "search_city_row": "מקומות צילום: {city}", "list_invite_send": "שליחת הזמנה", "list_invite_by_link": "או בקישור: כל מי שפותח אותו מצטרף לרשימה ויכול להוסיף סרטים. עד {n} אנשים, כולל אותך.", "invite_link_msg": "{name} מזמין/ה אותך לרשימה \"{list}\" ב-Cinemail. מצטרפים ומוסיפים אליה סרטים יחד.", "search_picks_left": "המלצות שנותרו השבוע: {n}", "cin_title": "בבתי הקולנוע", "cin_from": "{country}: בבתי הקולנוע מ-{date}", "cin_showtimes": "הקרנות בקרבתי", "cin_imax": "IMAX בקרבתי", "cin_q": "הקרנות", "search_surprise_none": "הפעם לא עלה שום דבר חדש. אפשר ללחוץ שוב, או לנסות דוגמה מלמעלה.", "search_strict_w": "רק אלה עונים על הכול. הכי קרובים, בלי \"{w}\":", "search_strict": "רק אלה עונים על הכול. הכי קרובים:", "tab_library": "ספרייה", "search_try": "לנסות", "search_examples": "korean thriller|french new wave|sci-fi from the 70s|films about cats", "search_understood": "הובן", "search_picks": "המלצות", "search_like": "סרטים כמו {title}", "search_without": "בלי \"{w}\"", "search_relaxed_w": "אין משהו שעונה על הכול. הכי קרובים, בלי \"{w}\":", "search_relaxed": "אין משהו שעונה על הכול. הכי קרובים:", "search_none_all": "אין משהו שעונה על הכול יחד. כדאי לנסות בלי אחד החלקים:", "search_none_one": "אין תוצאות לזה. אלה תמיד עובדים:", "search_that_all": "זה הכול עבור החיפוש הזה.", "search_end": "זה כל מה שיש עבור החיפוש הזה.", "search_more": "עוד", "search_nothing": "אין שום דבר בשם הזה, ואין מילים שהצלחתי לקרוא. אלה תמיד עובדים:", "search_drop": "הסרת {w}", "surprise_btn": "תפתיעו אותי", "imdb_how": "איך לייצא מ-IMDb", "imdb_hint": "הייצוא נמצא באתר של IMDb, לאפליקציה אין ייצוא.<br><b>iPhone:</b> פותחים את imdb.com ב-Safari, ואז aA ← בקשת אתר למחשב.<br><b>Android:</b> מקלידים imdb.com בשורת הכתובת של Chrome. לא להקיש על קישור, כי קישור פותח את אפליקציית IMDb. אם זה עדיין קופץ לאפליקציה: הגדרות ← אפליקציות ← IMDb ← פתיחה כברירת מחדל ← לכבות קישורים נתמכים.<br>אחר כך מתחברים ← Your Ratings ← Export, ושוב עבור Your Watchlist. שני הקבצים מופיעים ב-imdb.com/exports.<br><b>שני קבצים, אז מייבאים פעמיים</b>: קודם הדירוגים, אחר כך רשימת הצפייה.", "imp_failed_n": "לא נשמרו", "imp_retry": "אפשר להריץ שוב את אותו הקובץ: מה שכבר קיים יעודכן ולא ישוכפל.", "imp_by_title": "מחפש את השאר לפי שם…", "err_server_busy": "השרת לא עונה כרגע. הבעיה אצלנו, לא בחיפוש שלך. כדאי לנסות שוב בעוד דקה.", "imp_server_err": "לא ניתן היה להגיע לשרת, ולכן שאר הסרטים לא הותאמו. הבעיה אצלנו. אפשר לנסות את אותו הקובץ שוב בעוד כמה דקות, וכל מה שיובא עד עכשיו נשמר.", "imp_limit_day": "מגבלת החיפושים של היום נוצלה, ולכן השאר לא הותאמו. אפשר להריץ את אותו הקובץ שוב מחר, וכל מה שיובא עד עכשיו נשמר.", "ob_inbox_sent": "שלח/ה לך סרט ←", "ob_inbox_note": "סרט מעולה בסך הכול, אבל הפסקול הוא הכוכב האמיתי. ממליץ בחום.", "backup_btn_download": "↓ הורדה", "backup_btn_restore": "↑ שחזור", "rm_title": "Cinemail - גיבוי של הסרטים והרשימות שלך", "rm_subtitle": "גיבוי של הסרטים והרשימות שלך", "rm_site": "אתר", "rm_what_q": "מה הקובץ הזה?", "rm_what_a": "גיבוי של הסרטים, הדירוגים, ההערות והרשימות שלך. הלשוניות Films, Lists ו-Members מכילות את הנתונים שלך.", "rm_how_q": "איך לשחזר אותו", "rm_how_a": "פותחים את Cinemail - פרופיל - מקישים על שחזור (↑) - בוחרים את הקובץ הזה. הרשימות והסרטים שלך חוזרים.", "rm_edit_q": "עריכת הקובץ", "rm_edit_a": "אפשר לערוך אותו ב-Excel, ב-Numbers או ב-Google Sheets. בשמירה יש לשמור על פורמט Excel (.xlsx).", "rm_inside_q": "מה יש בפנים", "rm_inside_films": "Films - הסרטים, הדירוגים וההערות שלך", "rm_inside_lists": "Lists - הרשימות שלך", "rm_inside_members": "Members - מי נמצא ברשימות המשותפות שלך", "rm_contact_q": "פנייה ליוצר", "rm_contact_a": "שאלות, רעיונות, באגים או תמיכה, אפשר לפנות:", "notif_lbl": "התראות", "notif_hint": "לקבל התראות על הודעות חדשות, בקשות חברות ותשובות למשוב.", "notif_enable": "הפעלה", "notif_disable": "כיבוי", "push_off": "ההתראות כבויות במכשיר הזה", "push_on": "ההתראות פועלות", "push_denied": "יש להפעיל התראות בהגדרות", "push_native_only": "ההתראות פועלות באפליקציה", "err_email_unconfirmed": "הכתובת הזו עדיין לא אושרה. יש לפתוח את הקישור באימייל האישור, וכדאי לבדוק גם בספאם.", "resend_link": "לשלוח את הקישור שוב", "link_used": "תוקף הקישור פג או שכבר נעשה בו שימוש.", "guest_signin_q": "להתחבר לחשבון שלך?", "guest_signin_warn": "נשמר כאורח: {what}. אחרי ההתחברות לא יהיה אפשר לפתוח שוב את חשבון האורח הזה, וכל מה שבו יישאר שם.", "guest_signin_backup": "קודם מורידים גיבוי, ואז מקישים על \"{restore}\" בחשבון כדי להחזיר אותו.", "guest_signin_anyway": "להתחבר בלעדיהם", "err_entry_not_changed": "לא שונה דבר: הרשומה הזו שייכת לחבר/ה אחר/ת ברשימה או שכבר הוסרה", "toast_film_already_in_list": "\"{title}\" כבר נמצא ב-\"{name}\"", "imp_running": "ייבוא כבר רץ. נא לחכות שיסתיים.", "imp_net_err": "החיבור נקטע, ולכן השאר לא הותאמו. כל מה שיובא עד עכשיו נשמר. אפשר להריץ את אותו הקובץ שוב כשיחזור החיבור.", "personal_list_name": "הרשימה של {name}", "app_invite_msg": "{name} מזמין/ה אותך ל-Cinemail. לעקוב אחרי סרטים, לקבל המלצות אישיות ולשתף עם חברים.", "shared_list_default": "רשימה משותפת", "list_already_member": "{name} כבר ברשימה הזו", "list_already_invited": "ל-{name} כבר יש הזמנה לרשימה הזו", "list_all_friends_in": "כל החברים שלך כבר ברשימה הזו. כל אחד אחר יכול להצטרף בקישור למטה.", "inv_already_in": "\"{title}\" כבר ברשימה: {list}", "friend_link_q": "להוסיף את {name} כחבר/ה?", "friend_link_sub": "הבקשה שלך תגיע אל {name}, שיחליט/תחליט אם לאשר אותה.", "friend_link_yes": "שליחת בקשה", "toast_invite_declined": "ההזמנה נדחתה", "toast_rec_declined": "ההמלצה נדחתה", "inv_list_fallback": "רשימה משותפת", "msg_not_saved": "השיחה הזו כבר לא זמינה, וההודעה לא נשלחה.", "push_failed": "לא ניתן להפעיל התראות. כדאי לנסות שוב מאוחר יותר.", "fb_shot_failed": "צילום המסך לא הועלה. אפשר לנסות שוב, או להסיר אותו ולשלוח בלעדיו.", "fb_uploading": "מעלה…", "fb_attach_change": "החלפה", "fb_reply_lbl": "תשובה", "fb_t_bug": "באג", "fb_t_idea": "רעיון", "fb_t_other": "אחר", "heartbeats": "פעימות לב", "tu_y": "{n} שנ׳", "tu_mo": "{n} חו׳", "tu_d": "{n} ימ׳", "tu_h": "{n} שע׳", "tu_m": "{n} דק׳", "dept_acting": "שחקן", "dept_directing": "במאי", "dept_writing": "תסריטאי", "dept_sound": "מלחין", "dept_sound_any": "סאונד ומוזיקה", "dept_camera": "צלם", "dept_production": "מפיק", "dept_editing": "עורך", "dept_art": "מעצב הפקה", "dept_costume": "תלבושות ואיפור", "dept_vfx": "אפקטים חזותיים", "dept_lighting": "תאורה", "dept_crew": "צוות", "dept_creator": "יוצר", "grp_acting": "משחק", "grp_camera": "צילום", "grp_sound": "מוזיקה", "grp_art": "עיצוב אמנותי", "grp_self": "בתפקיד עצמם", "grp_mentions": "אזכורים וקרדיטים קטנים", "crew_writers": "תסריט", "crew_cast": "שחקנים", "person_known_for": "מוכר/ת מ: {titles}", "person_filmography": "פילמוגרפיה · {n}", "tv_seasons_few": "עונות", "tv_seasons_many": "עונות", "tv_episodes_few": "פרקים", "tv_episodes_many": "פרקים", "privacy_upd": "עודכן", "plot_in_en": "עדיין אין תיאור באנגלית.", "maps_back_all": "כל המפה", "maps_legend4": "{c} כמה מקומות, המספר אומר כמה · {s} מקום מדויק, לפי Wikidata · {w} מוזכר בערך בוויקיפדיה · {t} איפשהו בעיר הזו. איזו סצנה צולמה איפה, לא מתועד.", "inv_collapse": "כיווץ", "av_done": "סיום", "search_clear": "ניקוי", "picks_refine_hint": "חידוד ההמלצות האלה בתוך שעה הוא בחינם.", "picks_free_refine": "חידוד של המלצות קודמות: לא נספר.", "picks_free_repeat": "כבר חיפשת את זה השבוע: לא נספר.", "ob_map_title": "איפה זה צולם", "ob_map_body": "יותר מ-30,000 מקומות צילום על מפת העולם. פותחים סרט כדי לראות איפה צולם, או מקישים על <span class=\"ob-geo\" role=\"img\" aria-label=\"להראות איפה אני\"></span> כדי למצוא מה צולם בקרבתך. האודיסאה לבדה צולמה בשש מדינות, מאיסלנד ועד מרוקו.", "maps_back_film": "חזרה לסרט", "search_undo_drop": "להחזיר את \"{w}\"", "search_back_to": "חזרה אל \"{q}\"", "search_as_words": "המלצות לפי המילים: {w}", "search_did_you_mean": "אין שום דבר בשם הזה. אולי התכוונת ל:", "search_limit_title": "הגעת למגבלה היומית", "search_limit_day": "החיפוש, ההמלצות ודפי הסרטים יחזרו לפעול מחר.", "search_partial_limit": "הגעת למגבלה היומית, ולכן לא כל התנאים נבדקו: הרשימה עשויה להיות קצרה או רחבה ממה שביקשת. החיפוש יחזור לפעול במלואו מחר.", "search_partial": "לא כל הבקשות עברו, ולכן הרשימה חלקית. כדאי לנסות שוב בעוד דקה.", "search_offline": "אין חיבור לאינטרנט. כדאי לבדוק אותו ולנסות שוב.", "imp_unchanged": "ללא שינוי", "imp_skipped": "דולגו", "imp_no_rows": "אין בקובץ שורות תקינות", "imp_nothing_changed": "לא שונה דבר", "imp_fetching": "מביא {n}/{total}…", "imp_saving_n": "שומר {n}/{total}…", "imp_title_imdb": "ייבוא מ-IMDb", "exp_choose_where": "בחירת מקום השמירה", "exp_done": "יוצא: {what}", "hist_seen": "{films} נצפו", "hist_avg": "ממוצע: {avg}", "hist_to_watch": "{films} לצפייה", "crew_updating": "מעדכן {n}/{total}…", "media_tv": "סדרה", "tvst_returning": "סדרה ממשיכה", "tvst_ended": "הסתיימה", "tvst_canceled": "בוטלה", "tvst_production": "בהפקה", "tvst_planned": "מתוכננת", "tvst_pilot": "פיילוט", "imp_skipped_types": "{n} שורות דולגו: פרקים, משחקים ורשומות אחרות שאינן סרטים או סדרות", "backup_share_title": "גיבוי Cinemail", "backup_share_dialog": "שמירה או שליחה של גיבוי Cinemail", "toast_new_rec_one": "{name} שלח/ה לך את \"{title}\"", "toast_new_list_invite": "{name} הזמין/ה אותך לרשימה \"{title}\"", "join_list_named": "להצטרף לרשימה \"{name}\"?", "list_delete_named": "למחוק את \"{name}\"?", "list_leave_named": "לצאת מ-\"{name}\"?", "wd_label": "נצפה בתאריך", "wd_clear": "ללא תאריך", "backup_lists_missing": "לא נוצרו: {names}. הסרטים שלהן עברו לרשימה האישית שלך.", "acct_btn": "חשבון", "lb_how": "איך לייצא מ-Letterboxd", "lb_hint": "הייצוא נמצא באתר של Letterboxd: letterboxd.com ← Settings ← Data ← Export Your Data.<br>מתקבל קובץ .zip. פותחים אותו (ב-iPhone: מקישים עליו ב-Files) ובוחרים כאן <b>watched.csv</b> או <b>ratings.csv</b>.<br><b>watchlist.csv</b> הוא רשימת הצפייה שלך, ומייבאים אותו כקובץ נפרד."},
+  ar:{"auth_tagline": "تابِع الأفلام.<br>احصل على اقتراحات شخصية.<br>شارِكها مع أصدقائك.", "sign_in_title": "مرحبًا بعودتك", "sign_up_title": "إنشاء حساب", "email": "البريد الإلكتروني", "password": "كلمة المرور", "display_name": "الاسم الظاهر", "back": "→ رجوع", "back_to_signin": "→ العودة إلى تسجيل الدخول", "new_here": "جديد على Cinemail؟", "create_acct_link": "إنشاء حساب", "have_acct": "لديك حساب بالفعل؟", "sign_in_link": "تسجيل الدخول", "check_inbox_title": "تحقّق من بريدك", "email_sent": "أرسلنا رابط تأكيد إلى بريدك الإلكتروني.<br>اضغط عليه لتفعيل حسابك.", "check_spam": "لم يصلك؟ تحقّق من مجلد الرسائل غير المرغوب فيها.", "sign_in": "تسجيل الدخول", "sign_up": "إنشاء حساب", "close": "إغلاق", "sign_out": "تسجيل الخروج", "tab_search": "بحث", "tab_picks": "اقتراحات", "tab_lists": "القوائم", "tab_inbox": "الوارد", "tab_inbox_label": "الوارد", "tab_watched": "✓ شاهدتُها", "new_list_tab": "+ جديدة", "stat_watched": "شاهدتُها", "stat_to_watch": "للمشاهدة", "stat_avg": "المتوسط ★", "stat_time": "وقت المشاهدة · اضغط", "cp_title": "ملفك السينمائي", "cp_dir": "أبرز المخرجين", "cp_cine": "أبرز مديري التصوير", "cp_comp": "أبرز المؤلفين الموسيقيين", "cp_act": "أبرز الممثلين", "search_btn": "بحث", "find_btn": "اقتراح", "search_people": "أشخاص", "search_films": "أفلام ومسلسلات", "your_rating": "تقييمك", "notes": "ملاحظات", "send_to": "إرسال إلى", "msg_opt": "رسالة (اختيارية)", "display_name_lbl": "الاسم الظاهر", "backup_lbl": "نسخة احتياطية", "friends_lbl": "الأصدقاء", "add_friend": "إضافة", "save": "حفظ", "export_csv": "↓ تصدير CSV", "import_csv": "↑ استيراد CSV", "export_json": "↓ تصدير JSON", "backfill_crew": "تحديث بيانات الأفلام", "ob0_body": "بريد لعشّاق السينما.", "ob1_title": "اعثر على فيلمك", "ob1_body": "سمعت عن فيلم؟ ابحث عنه فقط. اقرأ الملخص، وتحقّق من التقييم، وتعرّف على أسماء مألوفة بين الممثلين. أعجبك؟ أضِفه إلى قائمتك.", "ob2_title": "قوائمك", "ob2_body": "لا داعي لأن تحفظ في رأسك كل فيلم «يجب أن نشاهده». افتح القائمة المناسبة حين يحين وقت اختيار شيء لهذه الليلة.", "ob3_title": "قيّم واكتشف", "ob3_body": "شاهدته؟ ضع عليه علامة «شاهدتُه»، وأضف تقييمًا وبعض الأفكار. هكذا تظهر قائمة مخرجيك ومؤلفيك الموسيقيين ومديري التصوير والممثلين المفضّلين لديك.", "ob4_title": "الموسيقى التصويرية", "ob4_body": "أحببت الموسيقى؟ افتحها على Spotify أو Apple Music أو YouTube Music من صفحة الفيلم.", "ob5_title": "قوائم الأعمال", "ob5_body": "اضغط على أي مخرج أو ممثل أو مؤلف موسيقي أو مدير تصوير لترى قائمة أعماله كاملة. أسرع طريقة للعثور على «تلك الممثلة» وأعمالها الأخرى.", "ob6_title": "شارِك أصدقاءك", "ob6_body": "أرسل فيلمًا إلى صديق، وسيصل مباشرة إلى صندوق الوارد لديه. صنعت قائمة يجب أن يراها الجميع؟ أضِف أصدقاءك إليها. لا تبخل.", "ob7_title": "آمنة وملكك", "ob7_body": "قوائمك ومراجعاتك لا تختفي: تُزامَن مع حسابك ويمكنك تصديرها إلى Excel في أي وقت، مع كل إحصاءاتك.", "ob8_title": "فاجئني", "ob8_body": "لا تعرف ماذا تشاهد؟ اضغط «فاجئني». كلما زادت الأفلام في قائمة ما شاهدته، كانت المفاجآت أفضل.", "ob9_title": "حان العرض!", "ob9_body": "كل شيء جاهز. ماذا ننتظر؟ الفيلم لن يشاهد نفسه!", "ob_next": "التالي", "ob_start": "اعثر على فيلمك الأول", "ob_skip": "تخطٍّ", "empty_list_title": "قائمتك فارغة", "empty_list_sub": "ابحث عن أفلام وأضِفها إلى قائمتك", "empty_list_btn": "تصفّح الأفلام", "empty_shared_sub": "ابحث عن فيلم واضغط ≡ لإضافته هنا", "nothing_yet": "لا شيء هنا بعد", "mark_seen": "ضع علامة على الأفلام التي شاهدتها", "save_to_list": "احفظ أفلامًا في قائمتك", "surprise": "فاجئني", "act_watched": "شاهدتُه", "act_addlist": "إضافة إلى قائمة", "act_inlist": "قائمتي", "act_share": "مشاركة", "lang_label": "اللغة", "search_ph": "عنوان، شخص، مزاج…", "friend_search_ph": "ابحث بالاسم للإضافة…", "invite_to_app": "ادعُ أصدقاءك إلى Cinemail", "delete_account": "حذف الحساب", "replay_onboarding": "إعادة جولة الترحيب", "about_privacy": "<a href='https://cinemail.app/privacy.html' target='_blank' rel='noopener' style='color:var(--accent-text);text-decoration:none'>سياسة الخصوصية</a>", "about_tmdb": "بيانات الأفلام والملصقات وفرق العمل من <a href='https://www.themoviedb.org' target='_blank' rel='noopener' style='color:var(--accent-text);text-decoration:none'>TMDB</a>. يستخدم Cinemail واجهة TMDB البرمجية لكنه غير معتمد أو مصدَّق من TMDB.", "about_author": "من صنع <a href='https://dafaspace.com/about' target='_blank' rel='noopener' style='color:var(--accent-text);text-decoration:none'>dafaspace</a>.", "about_copyright": "© Daniel Fainberg. جميع الحقوق محفوظة.", "consent_privacy": "سياسة الخصوصية", "bad_word": "يحتوي هذا على كلمة لا يسمح بها Cinemail. يُرجى تغييرها.", "report_prefill_req": "إبلاغ عن طلب صداقة من {name}. ماذا حدث:", "consent_lead": "بإنشاء حساب، تؤكد أنك:", "consent_age": "بلغت 13 عامًا أو أكثر", "consent_conduct": "لن تضايق أحدًا هنا أو تسيء إليه", "consent_data": "نستخدم بريدك الإلكتروني فقط لتسجيل دخولك ولشؤون حسابك. لا نبيع بياناتك أبدًا. يمكنك حذف الحساب في أي وقت.", "consent_why": "قواعد المتاجر وقوانين الخصوصية تطلب من التطبيقات التي يتراسل فيها الناس أن تقول ذلك.", "consent_terms": "الشروط كاملة", "about_terms": "<a href='https://cinemail.app/terms.html' target='_blank' rel='noopener' style='color:var(--accent-text);text-decoration:none'>شروط الاستخدام</a>", "empty_search_title": "اعثر على فيلمك التالي", "recs_ph": "نوع، بلد، حقبة، موضوع", "empty_search_sub": "اكتب عنوانًا واضغط «بحث»", "shared_list_from": "شارك هذه القائمة", "shared_all": "تحديد الكل", "shared_none": "إلغاء التحديد", "shared_add": "إضافة إلى قوائمي", "shared_adding": "جارٍ الإضافة…", "shared_done": "تمت الإضافة", "shared_failed": "تعذّرت الإضافة", "shared_list_gone": "هذا الرابط لم يعد متاحًا", "tv_season": "موسم", "tv_seasons": "مواسم", "tv_episode": "حلقة", "tv_episodes": "حلقات", "tv_next_episode": "الحلقة التالية", "tv_status": "الحالة", "tv_last_aired": "آخر عرض", "tv_today": "اليوم", "tv_tomorrow": "غدًا", "tv_in_days": "بعد {n} أيام", "list_share_out": "مشاركة", "share_list_copied": "تم نسخ الرابط", "share_list_empty": "هذه القائمة فارغة", "share_list_failed": "تعذّر إنشاء الرابط", "share_needs_account": "سجّل الدخول لمشاركة قائمة", "list_rename": "إعادة تسمية", "list_invite": "دعوة", "list_link": "رابط", "list_delete": "حذف", "list_leave": "مغادرة", "list_members_title": "الأعضاء", "list_remove": "إزالة", "confirm_remove": "إزالة؟", "you_label": "(أنت)", "role_owner": "المالك", "role_member": "عضو", "list_invite_to": "دعوة إلى", "list_invite_link_for": "رابط دعوة إلى", "list_select_friend": "اختر صديقًا:", "list_generating": "جارٍ الإنشاء…", "list_cancel": "إلغاء", "inv_add_to_list": "إضافة إلى قائمة", "inv_decline": "رفض", "inv_from": "من", "inv_to": "إلى", "inv_declined": "مرفوضة", "inv_pending": "قيد الانتظار", "inv_added": "أُضيف", "inv_accepted": "مقبولة", "inv_sent": "أُرسلت", "inv_added_to": "أُضيف إلى", "inv_reaction": "تفاعل", "inv_invited_you": "دعاك", "inv_join_list": "الانضمام إلى القائمة", "forgot_link": "نسيت كلمة المرور؟", "forgot_title": "إعادة تعيين كلمة المرور", "forgot_sub": "أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين.", "forgot_send": "إرسال رابط إعادة التعيين", "reset_title": "تعيين كلمة مرور جديدة", "reset_newpass": "كلمة المرور الجديدة", "reset_confirm": "تأكيد كلمة المرور", "reset_update": "تحديث كلمة المرور", "reset_email_sent": "أرسلنا رابط إعادة تعيين كلمة المرور إلى", "reset_done": "تم تحديث كلمة المرور", "err_enter_email": "يُرجى إدخال بريدك الإلكتروني.", "err_pass_short": "يجب أن تتكوّن كلمة المرور من 6 أحرف على الأقل.", "err_date_future": "لا يمكن أن يكون تاريخ المشاهدة في المستقبل.", "err_pass_same": "كلمة المرور الجديدة مطابقة للحالية. اختر غيرها.", "err_pass_match": "كلمتا المرور غير متطابقتين.", "err_enter_name": "يُرجى إدخال اسمك.", "err_signin_fields": "يُرجى إدخال بريدك الإلكتروني وكلمة المرور.", "err_name_taken": "الاسم «{name}» مستخدم، لذا سيكون اسمك «{suggested}». اضغط «إنشاء حساب» مرة أخرى للتأكيد.", "email_sent_to": "أرسلنا رابط تأكيد إلى", "email_sent_activate": "اضغط عليه لتفعيل حسابك.", "ph_min6": "6 أحرف على الأقل", "toast_session_expired": "انتهت الجلسة، يُرجى تسجيل الدخول مجددًا", "alert_not_connected": "غير متصل. يُرجى تسجيل الخروج ثم الدخول مجددًا.", "alert_session_expired": "انتهت الجلسة. يُرجى تسجيل الدخول مجددًا.", "err_could_not_save": "تعذّر الحفظ: ", "err_could_not_delete": "تعذّر الحذف: ", "toast_select_someone": "ابحث عن شخص واختره أولًا", "toast_already_friends": "أنتما صديقان بالفعل أو الطلب قيد الانتظار", "err_prefix": "خطأ: ", "toast_friend_added": "تمت إضافة الصديق", "toast_request_declined": "تم رفض الطلب", "toast_friend_removed": "تمت إزالة الصديق", "toast_link_copied": "تم نسخ الرابط", "toast_invite_not_found": "لم يتم العثور على الدعوة", "err_failed_to_send": "فشل الإرسال: ", "toast_err_invite_not_found": "خطأ: لم يتم العثور على الدعوة", "toast_feedback_reply": "وصلك رد على ملاحظاتك", "toast_name_empty": "لا يمكن أن يكون الاسم فارغًا", "toast_name_updated": "تم تحديث الاسم", "err_name_update": "تعذّر تحديث الاسم: ", "toast_nothing_export": "لا شيء للتصدير بعد", "err_export_failed": "فشل التصدير: ", "err_json_export_failed": "فشل تصدير JSON: ", "toast_crew_complete": "كل الأفلام لديها بيانات فريق العمل بالفعل", "toast_no_valid_entries": "لا توجد إدخالات صالحة في هذا الملف", "toast_no_films_in_file": "لم يتم العثور على أفلام في هذا الملف", "toast_image_too_large": "الصورة كبيرة جدًا (الحد 5 ميغابايت)", "toast_write_something": "اكتب شيئًا أولًا", "toast_feedback_thanks": "وصلتني. أقرأ كل شيء بنفسي", "err_could_not_send": "تعذّر الإرسال: ", "join_invalid_token": "رابط الدعوة هذا غير صالح", "join_expired_token": "انتهت صلاحية رابط الدعوة هذا", "join_token_exhausted": "استُنفد رابط الدعوة هذا", "ph_your_name": "اسمك", "ph_feedback": "أخبرني بما يدور في ذهنك…", "ph_reply": "رد…", "ph_new_list": "اسم القائمة الجديدة…", "ph_list_name": "اسم القائمة…", "confirm_delete": "حذف؟", "toast_enter_list_name": "أدخل اسمًا للقائمة", "toast_enter_a_name": "أدخل اسمًا", "toast_member_removed": "تمت إزالة العضو", "toast_new_friend_request": "طلب صداقة جديد، تحقّق من حسابك", "feedback": "ملاحظات", "add_to_history": "إضافة إلى السجل", "default_user": "مستخدم", "about_cinemail": "حول Cinemail", "fb_heading": "ملاحظات", "fb_sub": "شارِك فكرة أو أبلِغ عن خلل", "fb_type": "النوع", "fb_message_lbl": "الرسالة", "fb_attach": "إرفاق لقطة شاشة", "fb_send": "إرسال", "fb_previous": "رسائلك السابقة", "retry": "إعادة المحاولة", "picks_limit": "بلغت حد الاقتراحات", "picks_limit_why": "الميزانية الأسبوعية هي ما يُبقي Cinemail مجانيًا للجميع.", "got_it": "فهمت", "my_list": "قائمتي", "tag_personal": "شخصية", "tag_added": "مضاف", "tag_active": "نشط", "lbl_personal": "شخصية", "tap_details": "اضغط للتفاصيل", "seasons_eps": "المواسم / الحلقات", "country_lang": "البلد / اللغة", "av_emoji": "رمز تعبيري", "av_color": "اللون", "av_remove_emoji": "إزالة الرمز التعبيري", "create": "إنشاء", "no_users_found": "لم يتم العثور على مستخدمين", "add_friends_hint": "أضِف أصدقاء من الحساب لتشاركهم الأفلام", "sign_in_first": "سجّل الدخول أولًا.", "import_needs_session": "تُحفظ أفلامك في حسابك على Cinemail، لذا تحتاج إلى تسجيل الدخول للاستيراد.", "fb_history_failed": "تعذّر تحميل السجل", "del_acct_type_email": "اكتب بريدك الإلكتروني للتأكيد", "del_acct_type_name": "اكتب اسمك للتأكيد", "limit_ip_shared": "بلغت شبكتك حدها المشترك حاليًا. يُعاد التعيين {reset}.", "limit_picks_reached": "بلغت حد الاقتراحات ({n} في الأسبوع). يُعاد التعيين {reset}.", "toast_friend_req_sent": "أُرسل طلب صداقة إلى {name}", "toast_list_created": "تم إنشاء «{name}»", "toast_list_renamed": "تمت إعادة التسمية إلى «{name}»", "toast_already_in_list": "أنت موجود بالفعل في «{name}»", "toast_joined_list": "انضممت إلى «{name}»", "toast_invite_sent": "أُرسلت الدعوة إلى {name}", "toast_list_deleted": "تم حذف «{name}»", "toast_list_left": "غادرت «{name}»", "toast_film_added_yours": "أُضيف «{title}» إلى قائمتك", "toast_new_recs": "لديك {n} اقتراحات أفلام جديدة", "toast_they_added": "أضاف {name} «{title}» إلى قائمته", "toast_they_joined": "انضم {name} إلى «{title}»", "toast_film_declined": "رُفض «{title}»", "toast_replied_to": "ردّ {name} بشأن «{title}»", "toast_sent_friend_req": "أرسل لك {name} طلب صداقة", "toast_accepted_friend": "قبل {name} طلب صداقتك", "toast_exported_n": "تم تصدير {n} عنصر", "toast_crew_updated_n": "تم تحديث بيانات فريق العمل لـ {n} فيلم", "someone": "شخص ما", "err_timeout": "استغرق ذلك وقتًا طويلًا. تحقّق من اتصالك وحاول مجددًا.", "err_network": "لا يوجد اتصال", "reset_done_signin": "تم تغيير كلمة المرور. سجّل الدخول بالكلمة الجديدة.", "err_link_expired": "انتهت صلاحية هذا الرابط أو سبق استخدامه. اطلب رابطًا جديدًا أدناه.", "err_email_taken": "هذا البريد لديه حساب بالفعل. جرّب تسجيل الدخول بدلًا من ذلك.", "err_email_bad": "عنوان البريد الإلكتروني هذا لا يبدو صحيحًا.", "err_too_many": "محاولات كثيرة جدًا. انتظر بضع دقائق ثم حاول مجددًا.", "err_mail_failed": "لم نتمكن من إرسال رسالة التأكيد. المشكلة لدينا، لا لديك.", "err_try_again": "حدث خطأ ما. يُرجى المحاولة مجددًا.", "write_support": "راسِل support@dafaspace.com", "cancel": "إلغاء", "accept": "قبول", "copy": "نسخ", "share_invite": "مشاركة الدعوة", "friend_wants": "يريد أن يصبح صديقك", "no_members": "لا أعضاء بعد", "no_lists": "لا قوائم بعد. أنشئ واحدة لتشاركها مع أصدقائك.", "no_friends_share": "لا أصدقاء في Cinemail بعد. ادعُهم بالرابط أدناه.", "select_friend_invite": "اختر صديقًا لدعوته:", "add_friends_first": "أضِف أصدقاء أولًا لتدعوهم", "invite_valid_48": "صالحة لمدة 48 ساعة", "invite_connect_hint": "عندما يفتحها، تصبحان صديقين بضغطة واحدة.", "join_list_q": "الانضمام إلى القائمة", "join_invited_sub": "تمت دعوتك إلى قائمة أفلام مشتركة", "list_picker_title": "إضافة إلى قائمة", "filter_friends": "تصفية الأصدقاء…", "searching": "جارٍ البحث…", "not_found": "غير موجود", "friends_empty": "لا أصدقاء بعد. استخدم رابط الدعوة أدناه لإضافة من تشاهد معهم.", "friend_remove_suffix": "- إزالة من الأصدقاء؟", "friends_no_match": "لا يوجد أصدقاء مطابقون", "edit_modal_title": "تعديل المراجعة", "share_modal_title": "اقترح فيلمًا", "send_btn": "إرسال", "note_ph": "ما رأيك؟", "share_msg_ph": "لماذا سيعجبك هذا…", "add_modal_seen": "وضع علامة «شاهدتُه»", "add_modal_list": "إضافة إلى قائمة", "ob8_picks": "اقتراحات شخصية لك", "err_bad_login": "البريد الإلكتروني أو كلمة المرور غير صحيحة.", "signin_create_cta": "جديد هنا؟ أنشئ حسابًا", "recs_empty_title": "احصل على اقتراحات شخصية", "recs_empty_sub": "الأقصر أفضل (بالإنجليزية فقط حاليًا): korean thriller, films about cats, french new wave, sci-fi from the 70s", "recs_thinking": "جارٍ التفكير…", "recs_still_thinking": "ما زلت أفكر، لحظة…", "based_on_label": "بناءً على الأفلام التي شاهدتها", "recs_hint_empty": "أضِف أفلامًا شاهدتها لتحصل على اقتراحات شخصية", "picks_left_today": "اقتراحات شخصية متبقية اليوم", "picks_left_week": "اقتراحات شخصية متبقية هذا الأسبوع", "why_theme": "موضوع يناسبك: {theme}", "why_same": "نفس {role}: {name} ({films})", "why_ignored": "لم يُستخدم: {words}", "role_director": "المخرج", "role_composer": "المؤلف الموسيقي", "role_dop": "مدير التصوير", "role_actor": "الممثل", "in_plan": "في قائمتك", "why_off_many": "مقترح بناءً على {n} من أفلامك المفضلة: {films}", "why_off_one": "لأنك أحببت {film}", "why_season": "يناسب أمسيات {season}", "why_acclaimed": "تقييمه عالٍ، من {decade}", "why_for_query": "يطابق «{q}»", "why_person": "مع {name}", "season_winter": "الشتاء", "season_spring": "الربيع", "season_summer": "الصيف", "season_autumn": "الخريف", "email_did_you_mean": "هل تقصد", "toast_list_limit": "يمكنك امتلاك {n} قوائم خاصة بك، إضافة إلى قائمتك الشخصية. القوائم التي شاركها معك آخرون لا تُحسب.", "lists_header": "إضافة إلى القوائم", "mark_watched": "وضع علامة «شاهدتُه»", "picks_exhausted": "استخدمت اقتراحات هذا الأسبوع. ستعود الأسبوع القادم.", "toast_member_limit": "تتسع القائمة لـ {n} أشخاص، وأنت منهم.", "toast_list_full": "هذه القائمة ممتلئة: {n} أشخاص، بمن فيهم المالك.", "picks_random": "اقتراحات عشوائية", "picks_tonight": "اقتراحات لهذه الليلة", "picks_for_you": "اقتراحات لك", "where_to_watch": "أين تشاهده", "watch_attrib": "بيانات البث من JustWatch", "loading_lbl": "جارٍ التحميل…", "err_no_results_title": "لا نتائج", "err_no_results_sub": "جرّب العنوان وحده دون السنة", "err_connection": "خطأ في الاتصال", "err_generic": "خطأ", "report": "إبلاغ", "report_prefill": "إبلاغ عن رسالة من {name}. ماذا حدث:", "err_not_found_title": "غير موجود", "err_no_results_for": "لا نتائج لـ", "err_took_long_title": "استغرق وقتًا طويلًا", "err_took_long_sub": "حاول مجددًا بعد لحظة", "recs_none_title": "لم يتم العثور على اقتراحات", "recs_none_sub": "الأقصر أفضل: نوع أو بلد أو حقبة أو موضوع (بالإنجليزية فقط حاليًا). مثلًا: korean thriller, films about cats, sci-fi from the 70s", "recs_unavail_title": "الاقتراحات غير متاحة", "recs_unavail_sub": "يُرجى المحاولة لاحقًا", "inbox_empty_title": "لا محادثات بعد", "inbox_empty_sub": "شارِك فيلمًا من نتائج البحث أو من قائمتك لتبدأ محادثة", "continue_as_guest": "ابدأ دون حساب", "guest_label": "ضيف", "guest_banner": "هذا الجهاز وحده يمكنه فتحه", "guest_join_btn": "انضم إلى Cinemail", "guest_save_sub": "احفظ أفلامك بأمان على كل أجهزتك وشاركها مع أصدقائك.", "guest_join_free": "انضم مجانًا", "guest_maybe_later": "ربما لاحقًا", "guest_already_acct": "لديك حساب بالفعل؟", "del_acct_guest": "أنت مسجّل كضيف، لذا لا يوجد بريد إلكتروني لتسجيل الدخول به مجددًا. لا يمكن التراجع عن ذلك ولن يمكن استعادة أي شيء.", "ob_mock_mylist": "قائمتي", "ob_mock_name": "اسمك", "block": "حظر", "block_q": "حظر {name}؟", "block_warn": "لن يتمكن من إرسال أفلام أو رسائل أو طلبات صداقة إليك. يمكنك التراجع عن ذلك من حسابك.", "block_done": "تم الحظر", "block_failed": "تعذّر الحظر", "unblock": "إلغاء الحظر", "err_not_allowed": "غير مسموح", "unblock_note": "إلغاء الحظر يرفع الحظر لكنه لا يعيد الصداقة. سيحتاج إلى إرسال طلب جديد.", "unblock_done": "تم إلغاء الحظر", "blocked_header": "الأشخاص المحظورون", "block_someone": "شخص ما", "del_acct_q": "حذف الحساب؟", "del_acct_warn": "سيؤدي هذا إلى حذف سجل مشاهداتك وكل القوائم والأصدقاء وبيانات الحساب نهائيًا. لا يمكن التراجع عن ذلك.", "del_acct_confirm": "احذف حسابي", "del_acct_working": "جارٍ الحذف…", "del_acct_done": "تم حذف الحساب.", "del_acct_failed": "تعذّر حذف الحساب", "picks_random_hint": "دون أفلام شاهدتها، تكون الاقتراحات عشوائية. ضع علامة «شاهدتُه» على 5-10 أفلام لتصبح الاقتراحات على ذوقك.", "picks_hint_got": "فهمت", "backup_hint": "احفظ نسخة احتياطية من قوائمك بصيغة Excel، أو استعِدها من ملف نسخة احتياطية.", "backup_json_nerd": "نسخة JSON احتياطية (متقدم)", "backup_restoring": "جارٍ استعادة نسختك الاحتياطية…", "backup_err_lists": "تعذّرت قراءة قوائمك، لذا لم يتغير شيء. تحقّق من اتصالك وحاول مجددًا.", "backup_saving": "جارٍ الحفظ…", "backup_safe_hint": "يمكنك مواصلة استخدام التطبيق، وستظهر رسالة عند الانتهاء. فقط لا تغلق التطبيق.", "lb_import_btn": "↑ استيراد من Letterboxd", "lb_matching": "جارٍ مطابقة الأفلام…", "lb_not_lb": "لا يبدو هذا ملف CSV من Letterboxd.", "imdb_import_btn": "↑ استيراد من IMDb", "imdb_not_imdb": "لا يبدو هذا ملف CSV من IMDb.", "imp_pick_imdb": "اختر ملف ‎.csv الذي صدّرته من IMDb (Your Ratings أو Watchlist).", "imp_none_found": "لم يتم العثور على أفلام في هذا الملف.", "imp_found": "عُثر على {n} فيلم. جارٍ المطابقة…", "imp_saving": "جارٍ حفظ {n} فيلم…", "imp_added": "أُضيف", "imp_updated": "حُدّث", "imp_notfound": "غير موجود", "imp_nothing": "لم يُستورد شيء", "imp_failed": "فشل الاستيراد", "imp_bad_file": "تعذّرت قراءة الملف كنسخة احتياطية من Cinemail", "share_link_btn": "مشاركة رابط هذا الفيلم", "share_outside_lbl": "ليس على Cinemail؟", "share_outside_hint": "أرسل رابطًا يستطيع أي شخص فتحه، ورسالتك ترافقه.", "share_outside_btn": "نسخ رابط لإرساله إلى أي مكان", "surprise_need_title": "تصبح اقتراحاتك شخصية من 5 أفلام", "picks_hint_early": "حاليًا يقرأ Cinemail الأنواع والحقب والبلدان التي تفضّلها. عند نحو 15 فيلمًا يبدأ بملاحظة مخرجيك ومؤلفيك الموسيقيين المفضّلين، وعندها تصبح الاقتراحات شخصية. لديك {n}.", "picks_hint_mid": "اقتربت: عند نحو 15 فيلمًا يظهر المخرجون والمؤلفون الموسيقيون المتكررون، وتصبح الاقتراحات أدق بوضوح. لديك {n}.", "surprise_need_sub": "{n} من {need}. ضع علامة «شاهدتُه» على بضعة أفلام، وكلما أضفت أكثر كانت الاقتراحات أفضل.", "sending": "جارٍ الإرسال…", "share_pick_friend": "اختر صديقًا واحدًا على الأقل", "share_sent_to": "أُرسل إلى", "share_failed": "تعذّر الإرسال", "share_link_copied": "تم نسخ الرابط", "imp_reading": "جارٍ قراءة الملف…", "imp_where": "الأفلام موجودة في {list} وفي {watched}.", "about_maps": "الخرائط: <a href=\"maplibre-LICENSE.txt\" style=\"color:var(--accent-text);text-decoration:none\" target=\"_blank\" rel=\"noopener\">MapLibre GL</a> (ترخيص BSD)، البلاطات من OpenFreeMap، © المساهمون في <a href=\"https://www.openstreetmap.org/copyright\" style=\"color:var(--accent-text);text-decoration:none\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a>. أماكن التصوير: Wikidata عبر <a href=\"https://moviescenemap.com\" style=\"color:var(--accent-text);text-decoration:none\" target=\"_blank\" rel=\"noopener\">Movie Scene Map</a>. صور الأماكن: <a href=\"https://commons.wikimedia.org\" style=\"color:var(--accent-text);text-decoration:none\" target=\"_blank\" rel=\"noopener\">Wikimedia Commons</a>، والمؤلف والترخيص تحت كل صورة.", "maps_route": "المسار", "maps_wiki": "ويكيبيديا", "maps_city_more": "أماكن أخرى في هذه المدينة ({n})", "maps_legend": "{s} مكان دقيق، من Wikidata · {w} مذكور في مقالة على ويكيبيديا. أي مشهد صُوّر أين، غير مسجّل.", "maps_photo": "الصورة: {by}، {lic}، Wikimedia Commons", "maps_find_me": "أظهر موقعي", "maps_loc_off": "الموقع غير متاح", "maps_loc_denied": "لا يستطيع Cinemail معرفة موقعك. اسمح بالوصول إلى الموقع في إعدادات المتصفح أو الهاتف.", "tab_maps": "الخرائط", "maps_all": "كل الأفلام", "maps_stats": "{f} أفلام ومسلسلات · {p} أماكن", "maps_hint": "اضغط على نقطة لترى ما صُوّر هناك.", "maps_per_wiki": "حسب ويكيبيديا", "maps_place_note": "صُوّر هنا. أي مشهد، غير مسجّل.", "maps_film_note": "صُوّر في هذه الأماكن. أي مشهد أين، غير مسجّل.", "maps_more": "+{n} أخرى", "maps_loading": "جارٍ تحميل الخريطة…", "maps_failed": "تعذّر تحميل الخريطة. تحقّق من الاتصال وافتح التبويب مجددًا.", "maps_film_block": "أماكن التصوير", "maps_on_map": "على الخريطة", "maps_also": "صُوّر أيضًا في", "maps_credit": "الأماكن: Wikidata، عبر Movie Scene Map", "maps_cat_city": "مدينة", "maps_cat_landmark": "معلم", "maps_cat_nature": "طبيعة", "maps_cat_castle": "قلعة", "maps_cat_studio": "استوديو", "maps_cat_street": "شارع أو ساحة", "maps_cat_bridge": "جسر", "maps_near": "بالقرب منك", "maps_near_none": "لا أماكن تصوير ضمن 50 كم. الأقرب:", "maps_cat_region": "منطقة", "maps_cat_fiction": "مكان خيالي", "search_city_row": "أماكن التصوير: {city}", "list_invite_send": "إرسال الدعوة", "list_invite_by_link": "أو برابط: كل من يفتحه ينضم إلى هذه القائمة ويمكنه إضافة أفلام. حتى {n} أشخاص، وأنت منهم.", "invite_link_msg": "يدعوك {name} إلى قائمة «{list}» على Cinemail. انضم وأضيفا إليها الأفلام معًا.", "search_picks_left": "الاقتراحات المتبقية هذا الأسبوع: {n}", "cin_title": "في دور السينما", "cin_from": "{country}: في دور السينما ابتداءً من {date}", "cin_showtimes": "مواعيد العروض بالقرب مني", "cin_imax": "IMAX بالقرب مني", "cin_q": "مواعيد العروض", "search_surprise_none": "لم يظهر شيء جديد هذه المرة. اضغط مجددًا، أو جرّب مثالًا من الأعلى.", "search_strict_w": "هذه وحدها تستوفي كل شيء. الأقرب، دون «{w}»:", "search_strict": "هذه وحدها تستوفي كل شيء. الأقرب:", "tab_library": "المكتبة", "search_try": "جرّب", "search_examples": "korean thriller|french new wave|sci-fi from the 70s|films about cats", "search_understood": "فُهم", "search_picks": "اقتراحات", "search_like": "أفلام مثل {title}", "search_without": "دون «{w}»", "search_relaxed_w": "لا شيء يستوفي كل شيء. الأقرب، دون «{w}»:", "search_relaxed": "لا شيء يستوفي كل شيء. الأقرب:", "search_none_all": "لا شيء يستوفي كل ذلك معًا. جرّب دون أحد الأجزاء:", "search_none_one": "لا شيء لهذا. هذه تعمل دائمًا:", "search_that_all": "هذا كل شيء لهذا البحث.", "search_end": "هذا كل ما يوجد لهذا البحث.", "search_more": "المزيد", "search_nothing": "لا شيء بهذا العنوان، ولا كلمات استطعت فهمها. هذه تعمل دائمًا:", "search_drop": "إزالة {w}", "surprise_btn": "فاجئني", "imdb_how": "كيف تصدّر من IMDb", "imdb_hint": "التصدير متاح على موقع IMDb، وليس في التطبيق.<br><b>iPhone:</b> افتح imdb.com في Safari، ثم aA ← طلب موقع سطح المكتب.<br><b>Android:</b> اكتب imdb.com في شريط العنوان في Chrome. لا تضغط على رابط، لأن الرابط يفتح تطبيق IMDb. إن ظل ينتقل إلى التطبيق: الإعدادات ← التطبيقات ← IMDb ← الفتح افتراضيًا ← أوقف الروابط المدعومة.<br>ثم سجّل الدخول ← Your Ratings ← Export، ومرة أخرى لـ Your Watchlist. يظهر الملفان في imdb.com/exports.<br><b>ملفان، لذا استورد مرتين</b>: التقييمات أولًا، ثم قائمة المشاهدة.", "imp_failed_n": "تعذّر حفظها", "imp_retry": "شغّل الملف نفسه مجددًا: ما هو موجود سيُحدَّث ولن يتكرر.", "imp_by_title": "جارٍ البحث عن الباقي بالعنوان…", "err_server_busy": "الخادم لا يستجيب الآن. المشكلة لدينا، لا في بحثك. حاول مجددًا بعد دقيقة.", "imp_server_err": "تعذّر الوصول إلى الخادم، لذا لم تُطابَق بقية الأفلام. المشكلة لدينا. جرّب الملف نفسه مجددًا بعد بضع دقائق، وكل ما استُورد حتى الآن محفوظ.", "imp_limit_day": "استُنفد حد البحث لهذا اليوم، لذا لم تُطابَق البقية. شغّل الملف نفسه غدًا، وكل ما استُورد حتى الآن محفوظ.", "ob_inbox_sent": "أرسل لك فيلمًا ←", "ob_inbox_note": "فيلم رائع عمومًا، لكن الموسيقى التصويرية هي النجم الحقيقي. أنصح به بشدة.", "backup_btn_download": "↓ تنزيل", "backup_btn_restore": "↑ استعادة", "rm_title": "Cinemail - نسخة احتياطية من أفلامك وقوائمك", "rm_subtitle": "نسخة احتياطية من أفلامك وقوائمك", "rm_site": "الموقع", "rm_what_q": "ما هذا الملف؟", "rm_what_a": "نسخة احتياطية من أفلامك وتقييماتك وتعليقاتك وقوائمك. تحتوي الأوراق Films وLists وMembers على بياناتك.", "rm_how_q": "كيف تستعيده", "rm_how_a": "افتح Cinemail - الملف الشخصي - اضغط «استعادة» (↑) - اختر هذا الملف. تعود قوائمك وأفلامك.", "rm_edit_q": "تعديل هذا الملف", "rm_edit_a": "يمكنك تعديله في Excel أو Numbers أو Google Sheets. عند الحفظ، أبقِ صيغة Excel ‏(.xlsx).", "rm_inside_q": "ما بداخله", "rm_inside_films": "Films - أفلامك وتقييماتك وتعليقاتك", "rm_inside_lists": "Lists - قوائمك", "rm_inside_members": "Members - من في قوائمك المشتركة", "rm_contact_q": "تواصل مع المؤلف", "rm_contact_a": "أسئلة أو أفكار أو أخطاء أو دعم، تواصل معي:", "notif_lbl": "الإشعارات", "notif_hint": "تلقَّ إشعارات بالرسائل الجديدة وطلبات الصداقة والردود على ملاحظاتك.", "notif_enable": "تشغيل", "notif_disable": "إيقاف", "push_off": "الإشعارات متوقفة على هذا الجهاز", "push_on": "الإشعارات مفعّلة", "push_denied": "فعّل الإشعارات من الإعدادات", "push_native_only": "تعمل الإشعارات في التطبيق", "err_email_unconfirmed": "هذا العنوان لم يُؤكَّد بعد. افتح الرابط في رسالة التأكيد، وتحقّق من البريد غير المرغوب فيه أيضًا.", "resend_link": "إرسال الرابط مجددًا", "link_used": "انتهت صلاحية هذا الرابط أو سبق استخدامه.", "guest_signin_q": "تسجيل الدخول إلى حسابك؟", "guest_signin_warn": "محفوظ كضيف: {what}. بعد تسجيل الدخول لن يمكن فتح حساب الضيف هذا مجددًا، وكل ما فيه سيبقى هناك.", "guest_signin_backup": "نزّل نسخة احتياطية أولًا، ثم اضغط «{restore}» في حسابك لاستعادتها.", "guest_signin_anyway": "تسجيل الدخول دونها", "err_entry_not_changed": "لم يتغير شيء: هذا الإدخال يخص عضوًا آخر أو أُزيل بالفعل", "toast_film_already_in_list": "«{title}» موجود بالفعل في «{name}»", "imp_running": "هناك استيراد قيد التشغيل بالفعل. انتظر حتى ينتهي.", "imp_net_err": "انقطع الاتصال، لذا لم تُطابَق البقية. كل ما استُورد حتى الآن محفوظ، شغّل الملف نفسه مجددًا عند عودة الاتصال.", "personal_list_name": "قائمة {name}", "app_invite_msg": "يدعوك {name} إلى Cinemail. تابِع الأفلام واحصل على اقتراحات شخصية وشاركها مع أصدقائك.", "shared_list_default": "قائمة مشتركة", "list_already_member": "{name} موجود بالفعل في هذه القائمة", "list_already_invited": "لدى {name} دعوة إلى هذه القائمة بالفعل", "list_all_friends_in": "كل أصدقائك موجودون بالفعل في هذه القائمة. يمكن لأي شخص آخر الانضمام بالرابط أدناه.", "inv_already_in": "«{title}» موجود بالفعل في القائمة: {list}", "friend_link_q": "إضافة {name} كصديق؟", "friend_link_sub": "يذهب طلبك إلى {name}، وهو من يقرر قبوله.", "friend_link_yes": "إرسال الطلب", "toast_invite_declined": "تم رفض الدعوة", "toast_rec_declined": "تم رفض الاقتراح", "inv_list_fallback": "قائمة مشتركة", "msg_not_saved": "هذه المحادثة لم تعد متاحة، ولم تُرسل الرسالة.", "push_failed": "تعذّر تفعيل الإشعارات. حاول لاحقًا.", "fb_shot_failed": "لم تُرفع لقطة الشاشة. حاول مجددًا، أو أزِلها لترسل دونها.", "fb_uploading": "جارٍ الرفع…", "fb_attach_change": "تغيير", "fb_reply_lbl": "رد", "fb_t_bug": "خلل", "fb_t_idea": "فكرة", "fb_t_other": "أخرى", "heartbeats": "نبضة قلب", "tu_y": "{n} سنة", "tu_mo": "{n} شهر", "tu_d": "{n} يوم", "tu_h": "{n} سا", "tu_m": "{n} د", "dept_acting": "ممثل", "dept_directing": "مخرج", "dept_writing": "كاتب", "dept_sound": "مؤلف موسيقي", "dept_sound_any": "الصوت والموسيقى", "dept_camera": "مدير تصوير", "dept_production": "منتج", "dept_editing": "مونتير", "dept_art": "مصمم إنتاج", "dept_costume": "الأزياء والمكياج", "dept_vfx": "المؤثرات البصرية", "dept_lighting": "الإضاءة", "dept_crew": "فريق العمل", "dept_creator": "المبتكر", "grp_acting": "التمثيل", "grp_camera": "التصوير", "grp_sound": "الموسيقى", "grp_art": "الإدارة الفنية", "grp_self": "بشخصياتهم الحقيقية", "grp_mentions": "إشارات وأدوار صغيرة", "crew_writers": "السيناريو", "crew_cast": "الممثلون", "person_known_for": "معروف بـ: {titles}", "person_filmography": "الأعمال · {n}", "tv_seasons_few": "مواسم", "tv_seasons_many": "موسمًا", "tv_episodes_few": "حلقات", "tv_episodes_many": "حلقة", "privacy_upd": "حُدّثت", "plot_in_en": "لا يوجد وصف بالإنجليزية بعد.", "maps_back_all": "الخريطة كاملة", "maps_legend4": "{c} عدة أماكن، والرقم يبيّن عددها · {s} مكان دقيق، من Wikidata · {w} مذكور في مقالة على ويكيبيديا · {t} في مكان ما في هذه المدينة. أي مشهد صُوّر أين، غير مسجّل.", "inv_collapse": "طيّ", "av_done": "تم", "search_clear": "مسح", "picks_refine_hint": "تحسين هذه الاقتراحات خلال ساعة مجاني.", "picks_free_refine": "تحسين لاقتراحات سابقة: لا يُحتسب.", "picks_free_repeat": "بحثت عن هذا هذا الأسبوع: لا يُحتسب.", "ob_map_title": "أين صُوّر", "ob_map_body": "أكثر من 30,000 مكان تصوير على خريطة العالم. افتح فيلمًا لترى أين صُوّر، أو اضغط <span class=\"ob-geo\" role=\"img\" aria-label=\"أظهر موقعي\"></span> لتجد ما صُوّر بالقرب منك. فيلم «الأوديسة» وحده صُوّر في ستة بلدان، من آيسلندا إلى المغرب.", "maps_back_film": "العودة إلى الفيلم", "search_undo_drop": "إعادة «{w}»", "search_back_to": "العودة إلى «{q}»", "search_as_words": "اقتراحات للكلمات: {w}", "search_did_you_mean": "لا شيء بهذا العنوان. هل تقصد:", "search_limit_title": "بلغت الحد اليومي", "search_limit_day": "يعود البحث والاقتراحات وصفحات الأفلام للعمل غدًا.", "search_partial_limit": "بلغت الحد اليومي، لذا لم يُتحقَّق من كل الشروط: قد تكون القائمة أقصر أو أوسع مما طلبت. يعود البحث للعمل كاملًا غدًا.", "search_partial": "لم تنجح كل الطلبات، لذا هذه القائمة ناقصة. حاول مجددًا بعد دقيقة.", "search_offline": "لا يوجد اتصال بالإنترنت. تحقّق منه وحاول مجددًا.", "imp_unchanged": "دون تغيير", "imp_skipped": "تم تخطيها", "imp_no_rows": "لا توجد صفوف صالحة في هذا الملف", "imp_nothing_changed": "لم يتغير شيء", "imp_fetching": "جارٍ الجلب {n}/{total}…", "imp_saving_n": "جارٍ الحفظ {n}/{total}…", "imp_title_imdb": "استيراد من IMDb", "exp_choose_where": "اختر مكان الحفظ", "exp_done": "تم التصدير: {what}", "hist_seen": "شاهدت {films}", "hist_avg": "المتوسط: {avg}", "hist_to_watch": "{films} للمشاهدة", "crew_updating": "جارٍ التحديث {n}/{total}…", "media_tv": "مسلسل", "tvst_returning": "مسلسل مستمر", "tvst_ended": "انتهى", "tvst_canceled": "أُلغي", "tvst_production": "قيد الإنتاج", "tvst_planned": "مخطط له", "tvst_pilot": "حلقة تجريبية", "imp_skipped_types": "تم تخطي {n} صفوف: حلقات وألعاب وإدخالات أخرى ليست أفلامًا أو مسلسلات", "backup_share_title": "نسخة Cinemail الاحتياطية", "backup_share_dialog": "احفظ نسختك الاحتياطية من Cinemail أو أرسلها", "toast_new_rec_one": "أرسل لك {name} «{title}»", "toast_new_list_invite": "دعاك {name} إلى القائمة «{title}»", "join_list_named": "الانضمام إلى القائمة «{name}»؟", "list_delete_named": "حذف «{name}»؟", "list_leave_named": "مغادرة «{name}»؟", "wd_label": "تاريخ المشاهدة", "wd_clear": "دون تاريخ", "backup_lists_missing": "لم تُنشأ: {names}. ذهبت أفلامها إلى قائمتك الشخصية.", "acct_btn": "الحساب", "lb_how": "كيف تصدّر من Letterboxd", "lb_hint": "التصدير متاح على موقع Letterboxd: letterboxd.com ← Settings ← Data ← Export Your Data.<br>ستحصل على ملف .zip. افتحه (على iPhone: اضغط عليه في تطبيق الملفات) واختر هنا <b>watched.csv</b> أو <b>ratings.csv</b>.<br><b>watchlist.csv</b> هو قائمة المشاهدة لديك، استورده كملف منفصل."}
+};
+Object.keys(_I18N_RTL).forEach(l => { I18N[l] = Object.assign(I18N[l] || {}, _I18N_RTL[l]); });
 // ·
 // ·
 // ·
@@ -5346,7 +5383,9 @@ function _membersWord(n) {
     de:['Mitglied','Mitglieder'], it:['membro','membri'],
     ru:['участник','участника','участников'], uk:['учасник','учасники','учасників'],
     pt:['membro','membros'], tr:['üye','üye'], ja:['人','人'],
+    he:['משתתף','משתתפים'], ar:{one:'عضو',two:'أعضاء',few:'أعضاء',many:'عضوًا',other:'عضو',zero:'أعضاء'},
   })[_lang] || ['member','members'];
+  if (!Array.isArray(forms)) { let c; try { c = new Intl.PluralRules(_lang).select(Number(n)); } catch (e) { c = 'other'; } return forms[c] || forms.other; }
   if (forms.length === 2) return n === 1 ? forms[0] : forms[1];
   const n10 = n % 10, n100 = n % 100;
   if (n10 === 1 && n100 !== 11) return forms[0];
@@ -5387,7 +5426,9 @@ function _listsWord(n) {
     de:['Liste','Listen'], it:['lista','liste'],
     ru:['список','списка','списков'], uk:['список','списки','списків'],
     pt:['lista','listas'], tr:['liste','liste'], ja:['リスト','リスト'],
+    he:['רשימה','רשימות'], ar:{one:'قائمة',two:'قوائم',few:'قوائم',many:'قائمةً',other:'قائمة',zero:'قوائم'},
   })[_lang] || ['list','lists'];
+  if (!Array.isArray(forms)) { let c; try { c = new Intl.PluralRules(_lang).select(Number(n)); } catch (e) { c = 'other'; } return forms[c] || forms.other; }
   if (forms.length === 2) return n === 1 ? forms[0] : forms[1];
   const n10 = n % 10, n100 = n % 100;
   if (n10 === 1 && n100 !== 11) return forms[0];
@@ -5400,7 +5441,9 @@ function _friendsWord(n) {
     de:['Freund','Freunde'], it:['amico','amici'],
     ru:['друг','друга','друзей'], uk:['друг','друзі','друзів'],
     pt:['amigo','amigos'], tr:['arkadaş','arkadaş'], ja:['人','人'],
+    he:['חבר','חברים'], ar:{one:'صديق',two:'أصدقاء',few:'أصدقاء',many:'صديقًا',other:'صديق',zero:'أصدقاء'},
   })[_lang] || ['friend','friends'];
+  if (!Array.isArray(forms)) { let c; try { c = new Intl.PluralRules(_lang).select(Number(n)); } catch (e) { c = 'other'; } return forms[c] || forms.other; }
   if (forms.length === 2) return n === 1 ? forms[0] : forms[1];
   const n10 = n % 10, n100 = n % 100;
   if (n10 === 1 && n100 !== 11) return forms[0];
@@ -5413,7 +5456,9 @@ function _filmsWord(n) {
     de:['Film','Filme'], it:['film','film'],
     ru:['фильм','фильма','фильмов'], uk:['фільм','фільми','фільмів'],
     pt:['filme','filmes'], tr:['film','film'], ja:['本','本'],
+    he:['סרט','סרטים'], ar:{one:'فيلم',two:'أفلام',few:'أفلام',many:'فيلمًا',other:'فيلم',zero:'أفلام'},
   })[_lang] || ['film','films'];
+  if (!Array.isArray(forms)) { let c; try { c = new Intl.PluralRules(_lang).select(Number(n)); } catch (e) { c = 'other'; } return forms[c] || forms.other; }
   if (forms.length === 2) return n === 1 ? forms[0] : forms[1];
   const n10 = n % 10, n100 = n % 100;
   if (n10 === 1 && n100 !== 11) return forms[0];
@@ -5782,8 +5827,9 @@ async function doGuestConvert() {
 // bought nothing and cost a question at review.
 
 let _lang = localStorage.getItem('lang') || (function(){
-  const n = (navigator.language || 'en').slice(0,2).toLowerCase();
-  return ['ru','uk','ka','es','fr','de','it','pt','tr','ja'].includes(n) ? n : 'en';
+  let n = (navigator.language || 'en').slice(0,2).toLowerCase();
+  if (n === 'iw') n = 'he';   // старые Android называют иврит iw
+  return ['ru','uk','ka','es','fr','de','it','pt','tr','ja','he','ar'].includes(n) ? n : 'en';
 })();
 function t(key) { return I18N[_lang]?.[key] ?? I18N.en[key] ?? key; }
 function setLang(l) {
@@ -5832,6 +5878,9 @@ function _applyI18n() {
   // поэтому одной строки здесь хватает на оба пути. Язык без словаря t() показывает
   // по-английски - и lang тогда тоже en.
   document.documentElement.lang = I18N[_lang] ? _lang : 'en';
+  // СПРАВА НАЛЕВО (13 дек): иврит и арабский переворачивают всю вёрстку через dir на <html>; стили
+  // написаны логическими свойствами (inline-start/end), поэтому отступы и стрелки едут сами.
+  document.documentElement.dir = (document.documentElement.lang === 'he' || document.documentElement.lang === 'ar') ? 'rtl' : 'ltr';
   _loadJapaneseFaces();
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.dataset.i18n;
@@ -5876,7 +5925,8 @@ function _obGoTo(idx) {
   _obPlaceLines();
   _obSlide = idx;
   const wrap = document.getElementById('ob-slides-wrap');
-  if (wrap) wrap.style.transform = `translateX(-${idx * 100}vw)`;
+  // Справа налево слайды стоят в обратном порядке (flex-ряд разворачивается), и лента едет вправо.
+  if (wrap) wrap.style.transform = `translateX(${document.documentElement.dir === 'rtl' ? '' : '-'}${idx * 100}vw)`;
   _obPlaySlideAnim(idx);
   document.querySelectorAll('.ob-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
   document.getElementById('ob-dots')?.setAttribute('aria-label', `${idx + 1} / ${_obTotal()}`);
@@ -5884,7 +5934,7 @@ function _obGoTo(idx) {
   const skipBtn = document.getElementById('ob-skip-btn');
   if (nextBtn) {
     if (idx === _obTotal() - 1) {
-      nextBtn.innerHTML = t('ob_start') + ` <svg viewBox="0 0 28 24" width="19" height="16" fill="none" style="vertical-align:middle;margin-left:7px"><path d="M3 12 H21 M14 4.5 L23.5 12 L14 19.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      nextBtn.innerHTML = t('ob_start') + ` <svg viewBox="0 0 28 24" width="19" height="16" fill="none" class="ic-dir" style="vertical-align:middle;margin-inline-start:7px"><path d="M3 12 H21 M14 4.5 L23.5 12 L14 19.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     } else {
       nextBtn.textContent = t('ob_next');
     }
@@ -5973,7 +6023,7 @@ function _obTypewriter(el, text, charMs, startDelay, onDone){
   const textNode = document.createTextNode('');
   const caret = document.createElement('span');
   caret.textContent = '▋';
-  caret.style.cssText = 'font-weight:400;margin-left:1px;';
+  caret.style.cssText = 'font-weight:400;margin-inline-start:1px;';
   let blink; try { blink = caret.animate([{opacity:1},{opacity:1,offset:0.49},{opacity:0,offset:0.5},{opacity:0}], {duration:760,iterations:Infinity}); } catch(e){}
   setTimeout(function start(){
     el.appendChild(textNode);
@@ -6114,8 +6164,10 @@ function _maybeShowOnboarding() {
       _obTouchX = null;
       // Слайд на маленьком экране прокручивается (#128): вертикальный жест с косым ходом не листает.
       if (Math.abs(dy) > Math.abs(dx)) return;
-      if (dx < -40 && _obSlide < _obTotal() - 1) _obGoTo(_obSlide + 1);
-      else if (dx > 40 && _obSlide > 0) _obGoTo(_obSlide - 1);
+      const fwd = document.documentElement.dir === 'rtl' ? dx > 40 : dx < -40;   // справа налево «дальше» - жест вправо
+      const bwd = document.documentElement.dir === 'rtl' ? dx < -40 : dx > 40;
+      if (fwd && _obSlide < _obTotal() - 1) _obGoTo(_obSlide + 1);
+      else if (bwd && _obSlide > 0) _obGoTo(_obSlide - 1);
     }, { passive: true });
   }
   return true;
@@ -6893,7 +6945,7 @@ function confirmDeleteAccount() {
            already on screen above, needs no particular keyboard, and is what GitHub and
            Google ask for in the same place. Guests have no address, so they type their name. -->
       ${_delConfirmWord() ? `
-      <label for="del-confirm-input" style="display:block;text-align:left;font-size:11px;color:var(--muted);margin-bottom:6px">${_delConfirmLabel()}</label>
+      <label for="del-confirm-input" style="display:block;text-align:start;font-size:11px;color:var(--muted);margin-bottom:6px">${_delConfirmLabel()}</label>
       <input id="del-confirm-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
              placeholder="${escapeHtml(_delConfirmWord())}" oninput="_delConfirmCheck()"
              style="width:100%;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:10px;padding:11px;color:var(--text);font-size:14px;font-family:var(--font-text);margin-bottom:16px">` : ''}
@@ -7260,7 +7312,7 @@ async function updateEntryInDB(id, fields) {
 // TMDB locale for the current UI language → localized (theatrical) titles, plots,
 // genres. Crew job names stay English in TMDB regardless, so role filters still work.
 function _tmdbLang() {
-  return ({ en:'en-US', ru:'ru-RU', uk:'uk-UA', ka:'ka-GE', es:'es-ES', fr:'fr-FR', de:'de-DE', it:'it-IT', pt:'pt-BR', tr:'tr-TR', ja:'ja-JP' })[_lang] || 'en-US';
+  return ({ en:'en-US', ru:'ru-RU', uk:'uk-UA', ka:'ka-GE', es:'es-ES', fr:'fr-FR', de:'de-DE', it:'it-IT', pt:'pt-BR', tr:'tr-TR', ja:'ja-JP', he:'he-IL', ar:'ar-SA' })[_lang] || 'en-US';
 }
 // ── "Where to watch" (TMDB watch/providers, JustWatch data) ───────────────────
 // Country for streaming availability: user override → device locale region → UI lang.
@@ -7275,7 +7327,7 @@ function _watchRegion() {
     if (cc) return cc.toUpperCase();
     if (/-419$/.test(tag)) return 'MX';
   }
-  return ({ en:'US', ru:'RU', uk:'UA', ka:'GE', es:'ES', fr:'FR', de:'DE', it:'IT', pt:'BR', tr:'TR', ja:'JP' })[_lang] || 'US';
+  return ({ en:'US', ru:'RU', uk:'UA', ka:'GE', es:'ES', fr:'FR', de:'DE', it:'IT', pt:'BR', tr:'TR', ja:'JP', he:'IL', ar:'SA' })[_lang] || 'US';   // арабский: страну устройства берёт цикл выше, иначе SA, как ar-SA у TMDB
 }
 function _setWatchRegion(code) {
   try { localStorage.setItem('cm_watch_region', code); } catch(e) {}
@@ -7525,11 +7577,11 @@ const _intlDN = {};
 // «Сербия», DD -> «Германия», и фильм Параджанова в украинском интерфейсе становился российским.
 // Неверный факт в карточке, поэтому имена этих стран - своей таблицей, на всех языках интерфейса.
 const _GONE_REGIONS = {
-  SU: {en:"Soviet Union", ru:"СССР", uk:"СРСР", ka:"საბჭოთა კავშირი", es:"Unión Soviética", fr:"Union soviétique", de:"Sowjetunion", it:"Unione Sovietica", pt:"União Soviética", tr:"Sovyetler Birliği", ja:"ソビエト連邦"},
-  YU: {en:"Yugoslavia", ru:"Югославия", uk:"Югославія", ka:"იუგოსლავია", es:"Yugoslavia", fr:"Yougoslavie", de:"Jugoslawien", it:"Jugoslavia", pt:"Iugoslávia", tr:"Yugoslavya", ja:"ユーゴスラビア"},
-  XG: {en:"East Germany", ru:"ГДР", uk:"НДР", ka:"აღმოსავლეთ გერმანია", es:"Alemania Oriental", fr:"Allemagne de l'Est", de:"DDR", it:"Germania Est", pt:"Alemanha Oriental", tr:"Doğu Almanya", ja:"東ドイツ"},
-  XC: {en:"Czechoslovakia", ru:"Чехословакия", uk:"Чехословаччина", ka:"ჩეხოსლოვაკია", es:"Checoslovaquia", fr:"Tchécoslovaquie", de:"Tschechoslowakei", it:"Cecoslovacchia", pt:"Tchecoslováquia", tr:"Çekoslovakya", ja:"チェコスロバキア"},
-  CS: {en:"Serbia and Montenegro", ru:"Сербия и Черногория", uk:"Сербія і Чорногорія", ka:"სერბეთი და მონტენეგრო", es:"Serbia y Montenegro", fr:"Serbie-et-Monténégro", de:"Serbien und Montenegro", it:"Serbia e Montenegro", pt:"Sérvia e Montenegro", tr:"Sırbistan-Karadağ", ja:"セルビア・モンテネグロ"},
+  SU: {he:"ברית המועצות", ar:"الاتحاد السوفيتي", en:"Soviet Union", ru:"СССР", uk:"СРСР", ka:"საბჭოთა კავშირი", es:"Unión Soviética", fr:"Union soviétique", de:"Sowjetunion", it:"Unione Sovietica", pt:"União Soviética", tr:"Sovyetler Birliği", ja:"ソビエト連邦"},
+  YU: {he:"יוגוסלביה", ar:"يوغوسلافيا", en:"Yugoslavia", ru:"Югославия", uk:"Югославія", ka:"იუგოსლავია", es:"Yugoslavia", fr:"Yougoslavie", de:"Jugoslawien", it:"Jugoslavia", pt:"Iugoslávia", tr:"Yugoslavya", ja:"ユーゴスラビア"},
+  XG: {he:"מזרח גרמניה", ar:"ألمانيا الشرقية", en:"East Germany", ru:"ГДР", uk:"НДР", ka:"აღმოსავლეთ გერმანია", es:"Alemania Oriental", fr:"Allemagne de l'Est", de:"DDR", it:"Germania Est", pt:"Alemanha Oriental", tr:"Doğu Almanya", ja:"東ドイツ"},
+  XC: {he:"צ'כוסלובקיה", ar:"تشيكوسلوفاكيا", en:"Czechoslovakia", ru:"Чехословакия", uk:"Чехословаччина", ka:"ჩეხოსლოვაკია", es:"Checoslovaquia", fr:"Tchécoslovaquie", de:"Tschechoslowakei", it:"Cecoslovacchia", pt:"Tchecoslováquia", tr:"Çekoslovakya", ja:"チェコスロバキア"},
+  CS: {he:"סרביה ומונטנגרו", ar:"صربيا والجبل الأسود", en:"Serbia and Montenegro", ru:"Сербия и Черногория", uk:"Сербія і Чорногорія", ka:"სერბეთი და მონტენეგრო", es:"Serbia y Montenegro", fr:"Serbie-et-Monténégro", de:"Serbien und Montenegro", it:"Serbia e Montenegro", pt:"Sérvia e Montenegro", tr:"Sırbistan-Karadağ", ja:"セルビア・モンテネグロ"},
 };
 _GONE_REGIONS.DD = _GONE_REGIONS.XG;
 function _intlName(type, code, fallback) {
@@ -7790,7 +7842,7 @@ function loadingHTML(quote, withSkeletons, cancellable) {
     <div class="loading-box">
       <div class="loading-dots">${[0,1,2,3,4].map(()=>`<div class="loading-dot"></div>`).join("")}</div>
       <div class="progress-track"><div class="progress-bar"></div></div>
-      <div class="loading-quote">"${quote.text}"</div>
+      <div class="loading-quote" dir="ltr">"${quote.text}"</div>
       <div class="loading-source">${quote.source}</div>
       <div class="loading-sub" id="ai-loading-sub">${t('searching')}</div>
       ${cancelBtn}
@@ -7875,7 +7927,7 @@ function _buildListChecklistHTML(tmdbID, type) {
   if (inPersonal || !fls.watchedEntry) html += `<div class="list-check-row ${inPersonal ? 'checked-personal' : ''}" onclick="toggleFilmInList(null,'${escapeJsAttr(tmdbID)}','${ty}')">
     <span class="list-check-icon">${inPersonal ? '✓' : '○'}</span>
     <span style="font-size:13px">≡ ${t("my_list")}</span>
-    ${inPersonal ? '<span style="font-size:10px;color:var(--muted);margin-left:auto">'+t('tag_personal')+'</span>' : ''}
+    ${inPersonal ? '<span style="font-size:10px;color:var(--muted);margin-inline-start:auto">'+t('tag_personal')+'</span>' : ''}
   </div>`;
   // Shared lists
   _listsCache.forEach(l => {
@@ -7883,7 +7935,7 @@ function _buildListChecklistHTML(tmdbID, type) {
     html += `<div class="list-check-row ${inList ? 'checked' : ''}" onclick="toggleFilmInList('${escapeJsAttr(l.id)}','${escapeJsAttr(tmdbID)}','${ty}')">
       <span class="list-check-icon">${inList ? '✓' : '○'}</span>
       <span style="font-size:13px">${escapeHtml(l.name)}</span>
-      ${inList ? '<span style="font-size:10px;color:var(--muted);margin-left:auto">'+t('tag_added')+'</span>' : ''}
+      ${inList ? '<span style="font-size:10px;color:var(--muted);margin-inline-start:auto">'+t('tag_added')+'</span>' : ''}
     </div>`;
   });
   return html;
@@ -8103,7 +8155,7 @@ function movieCardHTML(m, why) {
           <div class="card-body">
             <div class="card-title">${escapeHtml(m.Title||"")}</div>
             <div class="card-meta">${escapeHtml(String(m.Year||""))}${rating}${genre}${mediaTag}</div>
-            ${idVal ? `<div class="card-hint">${t("tap_details")} →</div>` : ""}
+            ${idVal ? `<div class="card-hint">${t("tap_details")} <span class="chev">→</span></div>` : ""}
           </div>
         </div>
         <div class="card-actions">
@@ -8144,7 +8196,7 @@ function personRowHTML(p) {
       <div class="card-title">${escapeHtml(p.name || "")}</div>
       <div class="card-meta">${escapeHtml([dept, knownFor].filter(Boolean).join(" · "))}</div>
     </div>
-    <span style="color:var(--muted);font-size:20px;padding-right:8px">›</span>
+    <span class="chev" style="color:var(--muted);font-size:20px;padding-inline-end:8px">›</span>
   </div>`;
 }
 const _SEARCH_LABEL = 'font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;margin:2px 0 8px;font-weight:600';
@@ -8734,7 +8786,7 @@ function _cityRowHTML(row) {
   const [i, n, en, names] = row;
   const name = (names && names[_lang]) || en;
   return `<button type="button" class="srch-line" data-city="${i}">${icon('map-pin', 18)}<span dir="auto">${escapeHtml(t('search_city_row').replace('{city}', () => name))}</span>
-    <span class="maps-badge" style="margin-left:auto;display:inline-flex;align-items:center;gap:4px">${icon('film', 11)} ${n}</span><span class="srch-chev" style="margin-left:6px">›</span></button>`;
+    <span class="maps-badge" style="margin-inline-start:auto;display:inline-flex;align-items:center;gap:4px">${icon('film', 11)} ${n}</span><span class="srch-chev" style="margin-inline-start:6px">›</span></button>`;
 }
 
 // Строка «Понято»: что пошло в дело, каждый кусок снимается крестиком.
@@ -9288,7 +9340,7 @@ async function openDetail(id, type) {
       </div>
       ${d.Plot ? `<div class="detail-plot">${escapeHtml(d.Plot)}${d.PlotLang ? `<div class="detail-plot-note">${escapeHtml(t('plot_in_en'))}</div>` : ''}</div>` : ""}
       ${crew}${tvInfo}
-      ${d.Country ? `<div style="margin-bottom:14px"><div class="crew-label" data-i18n="country_lang">${escapeHtml(t('country_lang'))}</div><div class="crew-val">${escapeHtml(d.Country)} · ${escapeHtml(d.Language)}</div></div>` : ""}
+      ${d.Country ? `<div style="margin-bottom:14px"><div class="crew-label" data-i18n="country_lang">${escapeHtml(t('country_lang'))}</div><div class="crew-val">${escapeHtml([d.Country, d.Language].filter(Boolean).join(' · '))}</div></div>` : ""}
       <div id="where-to-watch">${_whereToWatchInner(d.WatchAll || {})}</div>
       <div id="detail-cinema">${_cinemaInner(d)}</div>
       <div id="detail-locations"></div>
@@ -9909,7 +9961,7 @@ function openAdd(movie, status, listId) {
   currentAddMovie = movie; currentAddStatus = status || "watched"; currentStars = 0;
   currentAddListId = listId || null;
   document.getElementById("add-movie-title").textContent = `${movie.Title} (${movie.Year})`;
-  const listLabel = currentAddListId ? ` → ${_getListName(currentAddListId)}` : '';
+  const listLabel = currentAddListId ? ` ${_fwdArrow()} ${_getListName(currentAddListId)}` : '';
   document.getElementById("add-modal-label").textContent = status === "plan" ? `${t('add_modal_list')}${listLabel}` : t('add_modal_seen');
   document.getElementById("add-stars-section").style.display = status === "plan" ? "none" : "block";
   document.getElementById("add-note").value = "";
@@ -10416,11 +10468,11 @@ function renderHistory() {
                 : ''}
               ${opComment?`<div class="hist-note">"${escapeHtml(opComment)}" <span style="color:var(--muted);font-style:normal;font-size:10px">· ${opDate}</span></div>`:""}
             </div>
-            ${mineRow ? `<button class="hist-del" data-del-id="${item.id}" onclick="event.stopPropagation();_armDelete(${item.id}, this)" title="${t('list_delete')}" style="align-self:flex-start;flex-shrink:0;margin-left:8px">${icon('x', 16)}</button>` : ''}
+            ${mineRow ? `<button class="hist-del" data-del-id="${item.id}" onclick="event.stopPropagation();_armDelete(${item.id}, this)" title="${t('list_delete')}" style="align-self:flex-start;flex-shrink:0;margin-inline-start:8px">${icon('x', 16)}</button>` : ''}
           </div>
           <div style="position:relative;display:flex;justify-content:center;align-items:center;margin-top:8px;min-height:28px">
             ${!isWatchedTab ? `<div class="movie-drag-handle" onpointerdown="event.stopPropagation();_movieDragStart(event,this.closest('.hist-card'))"><div class="movie-drag-dots">${'<span></span>'.repeat(10)}</div></div>` : ''}
-            <div style="position:absolute;right:0;bottom:0;display:flex;gap:6px;align-items:center">
+            <div style="position:absolute;inset-inline-end:0;bottom:0;display:flex;gap:6px;align-items:center">
               ${opStatus==="watched"
                 ? `<button class="act-btn act-btn-ico" onclick="event.stopPropagation();openEdit(${op.id})" title="${t('edit_modal_title')}">${_icoPencil()}</button>`
                 : `<button class="act-btn act-btn-ico" onclick="event.stopPropagation();openAdd(_movieRegistry['${key}'],'watched')" title="${t('mark_watched')}">${_icoEye(false)}</button>`}
@@ -14316,7 +14368,7 @@ function renderFriendsSection() {
         ${_avatarMarkup(f.user_id, name, 36)}
         <div style="flex:1;font-size:13px">${escapeHtml(name)} <span style="color:var(--muted);font-size:11px">${t('friend_wants')}</span></div>
         <button onclick="respondFriendRequest('${f.id}','accepted')" style="background:var(--accent);border:none;color:var(--on-accent);border-radius:6px;padding:4px 10px;font-size:11px;font-family:var(--font-display);letter-spacing:1px;cursor:pointer">${t('accept')}</button>
-        <button onclick="respondFriendRequest('${f.id}','declined')" style="background:none;border:1px solid rgba(255,255,255,0.15);color:var(--muted);border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;margin-left:4px">✕</button>
+        <button onclick="respondFriendRequest('${f.id}','declined')" style="background:none;border:1px solid rgba(255,255,255,0.15);color:var(--muted);border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;margin-inline-start:4px">✕</button>
         <div class="friend-req-safety">
           <button onclick="reportConversation('${escapeJsAttr(name)}','${escapeJsAttr(f.user_id)}','request')">${icon('triangle-alert',12)}${t('report')}</button>
           <button onclick="confirmBlockUser('${escapeJsAttr(f.user_id)}','${escapeJsAttr(name)}')">${icon('x',12)}${t('block')}</button>
@@ -15104,7 +15156,7 @@ function renderListManageStrip() {
         ${friends.length ? `<div style="font-size:11px;color:var(--muted);margin-bottom:6px">${t('list_select_friend')}</div>` + friends.map(f => {
           const fi = _friendInfo(f);
           return `<button data-uid="${escapeHtml(fi.id)}" data-name="${escapeHtml(fi.name)}" onclick="_doInviteToList('${escapeJsAttr(list.id)}',this)"
-            style="display:block;width:100%;text-align:left;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:13px;padding:8px 12px;cursor:pointer;font-family:var(--font-text);margin-bottom:4px">${escapeHtml(fi.name)}</button>`;
+            style="display:block;width:100%;text-align:start;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:13px;padding:8px 12px;cursor:pointer;font-family:var(--font-text);margin-bottom:4px">${escapeHtml(fi.name)}</button>`;
         }).join('') : `<div style="font-size:12px;color:var(--muted);padding:4px 0">${t(_friendsCache.length ? 'list_all_friends_in' : 'no_friends_share')}</div>`}
         <!-- Ссылка-приглашение - тот же вход в список, что и друг из Cinemail, только для любого.
              До 11 окт она была отдельной кнопкой Link рядом с Share и читалась как «поделиться
@@ -15196,7 +15248,7 @@ function renderListsSection() {
           const nm = escapeJsAttr(fi.name);
           const ln = escapeJsAttr(list.name);
           return `<button onclick="event.stopPropagation();inviteToList('${list.id}','${fi.id}','${nm}','${ln}')"
-            style="width:100%;text-align:left;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:13px;padding:7px 10px;cursor:pointer;font-family:var(--font-text);margin-bottom:4px">${escapeHtml(fi.name)}</button>`;
+            style="width:100%;text-align:start;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:13px;padding:7px 10px;cursor:pointer;font-family:var(--font-text);margin-bottom:4px">${escapeHtml(fi.name)}</button>`;
         }).join('') : `<div style="font-size:12px;color:var(--muted)">${t('add_friends_first')}</div>`}
       </div>`;
     } else {
@@ -15551,7 +15603,7 @@ function _showSharedListSheet(listName, sender, items) {
       <div style="font-size:12px;color:var(--muted);margin-bottom:12px">
         <span id="shared-count">${items.length}</span> / ${items.length}
         <button onclick="_sharedToggleAll()" id="shared-all-btn"
-          style="margin-left:10px;background:none;border:1px solid var(--border);border-radius:20px;color:var(--accent-text);font-size:11px;padding:.35em .8em;cursor:pointer;font-family:inherit;position:relative">${t('shared_none')}</button>
+          style="margin-inline-start:10px;background:none;border:1px solid var(--border);border-radius:20px;color:var(--accent-text);font-size:11px;padding:.35em .8em;cursor:pointer;font-family:inherit;position:relative">${t('shared_none')}</button>
       </div>
       <div id="shared-list-body" style="overflow-y:auto;flex:1;margin:0 -4px 12px;padding:0 4px">
         ${items.map((it, i) => `
@@ -16245,7 +16297,7 @@ async function _doAcceptFilmInvite(invId, inv, listId) {
       // Название фильма и списка - функцией и за один проход: «$&» в строке замены был бы
       // шаблоном, а «{list}» в названии фильма подменился бы вторым replace.
       ? t('inv_already_in').replace(/\{(title|list)\}/g, (_, k) => k === 'title' ? (inv.title || '') : listName)
-      : `"${inv.title}" → ${listName}`);
+      : `"${inv.title}" ${_fwdArrow()} ${listName}`);
     _updateInboxBadge();
   } catch(e) { showToast(t('err_prefix') + _safeErr(e), true); }
   finally { _acceptingInvites.delete(invId); }
@@ -16585,7 +16637,7 @@ function _renderChatList() {
 
     const count = p.invites.length;
     const badgeHTML = hasUnread
-      ? `<span style="background:var(--primary);color:#111;border-radius:8px;min-width:18px;height:18px;padding:0 4px;font-size:10px;font-weight:700;line-height:18px;text-align:center;display:inline-block;flex-shrink:0;margin-left:6px">${unreadCount}</span>`
+      ? `<span style="background:var(--primary);color:#111;border-radius:8px;min-width:18px;height:18px;padding:0 4px;font-size:10px;font-weight:700;line-height:18px;text-align:center;display:inline-block;flex-shrink:0;margin-inline-start:6px">${unreadCount}</span>`
       : "";
 
     return `<div class="inv-chat-row${hasUnread ? " inv-chat-unread" : ""}" onclick="openChat('${p.id}')">
@@ -16627,14 +16679,14 @@ function _renderChatDetail(partnerId) {
 
   el.innerHTML = `
     <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;row-gap:8px;padding:4px 0 14px">
-      <button class="inv-chat-back" onclick="closeChat()">←</button>
+      <button class="inv-chat-back" onclick="closeChat()"><span class="chev">←</span></button>
       ${_avatarMarkup(_chatViewPartnerId, partnerName, 38)}
       <div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-display);font-size:18px;letter-spacing:1px">${escapeHtml(partnerName)}</div>
       <button onclick="reportConversation('${escapeJsAttr(partnerName)}','${escapeJsAttr(partnerId)}')" title="${t('report')}"
         style="background:none;border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:5px 10px;font-size:12px;font-family:var(--font-text);cursor:pointer;display:inline-flex;align-items:center;gap:5px;flex-shrink:0">
         ${icon('triangle-alert',13)}${t('report')}</button>
       <button onclick="confirmBlockUser('${escapeJsAttr(_chatViewPartnerId)}','${escapeJsAttr(partnerName)}')" title="${t('block')}"
-        style="background:none;border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:5px 10px;font-size:12px;font-family:var(--font-text);cursor:pointer;display:inline-flex;align-items:center;gap:5px;margin-left:6px">
+        style="background:none;border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:5px 10px;font-size:12px;font-family:var(--font-text);cursor:pointer;display:inline-flex;align-items:center;gap:5px;margin-inline-start:6px">
         ${icon('x',13)}${t('block')}</button>
     </div>
     <div class="card-list">${sorted.map(inv => _renderInvCard(inv)).join("")}</div>`;
@@ -16810,8 +16862,8 @@ function _renderInvCard(inv) {
   const isCardUnread = (isReceived && !readAt) || hasNewMsgs;
 
   const msgBadge = hasNewMsgs
-    ? `<span style="background:var(--primary);color:#111;border-radius:8px;min-width:18px;height:18px;padding:0 4px;font-size:10px;font-weight:700;line-height:18px;text-align:center;display:inline-block;margin-left:5px;vertical-align:middle">${newMsgs.length}</span>`
-    : msgs.length ? `<span style="color:var(--muted);margin-left:6px;font-size:11px;display:inline-flex;align-items:center;gap:3px">${icon('message-circle', 11)} ${msgs.length}</span>` : "";
+    ? `<span style="background:var(--primary);color:#111;border-radius:8px;min-width:18px;height:18px;padding:0 4px;font-size:10px;font-weight:700;line-height:18px;text-align:center;display:inline-block;margin-inline-start:5px;vertical-align:middle">${newMsgs.length}</span>`
+    : msgs.length ? `<span style="color:var(--muted);margin-inline-start:6px;font-size:11px;display:inline-flex;align-items:center;gap:3px">${icon('message-circle', 11)} ${msgs.length}</span>` : "";
 
   return `<div class="inv-card${isCardUnread ? " inv-unread" : ""}" id="inv-card-${inv.id}">
     <div style="display:flex;gap:11px;align-items:flex-start" onclick="toggleInviteThread('${inv.id}')">
@@ -16830,7 +16882,7 @@ function _renderInvCard(inv) {
           </div>
           <button onclick="event.stopPropagation();_armDeleteInvite('${inv.id}', this)" class="hist-del" style="flex-shrink:0;padding:6px 8px;margin-top:2px">${icon('x', 16)}</button>
         </div>
-        ${inv.message ? `<div style="color:#aaa;font-size:12px;font-style:italic;margin-top:4px">"${escapeHtml(_maskBadWords(inv.message))}"</div>` : ""}
+        ${inv.message ? `<div dir="auto" style="color:#aaa;font-size:12px;font-style:italic;margin-top:4px">"${escapeHtml(_maskBadWords(inv.message))}"</div>` : ""}
         ${isPending ? `<div style="display:flex;gap:8px;margin-top:8px;position:relative;z-index:2" onclick="event.stopPropagation()">
           <button onclick="event.stopPropagation();acceptFilmInvite('${inv.id}')" style="padding:6px 14px;border-radius:6px;background:var(--primary);border:none;color:#111;font-family:var(--font-display);font-size:12px;cursor:pointer;letter-spacing:1px">+ ${t('inv_add_to_list')}</button>
           <button onclick="event.stopPropagation();respondInviteById('${inv.id}','declined')" style="padding:6px 14px;border-radius:6px;background:transparent;border:1px solid rgba(255,255,255,0.15);color:var(--muted);font-family:var(--font-display);font-size:12px;cursor:pointer;letter-spacing:1px">✕ ${t('inv_decline')}</button>
@@ -16913,10 +16965,14 @@ const ICONS = {
   "chevron-up": '<path d="m18 15-6-6-6 6" />',
   "x": '<path d="M18 6 6 18" /><path d="m6 6 12 12" />'
 };
+// Значки со смыслом направления («назад», «отправить», «отменить») справа налево зеркалятся (.ic-dir).
+const _ICON_DIR = new Set(['arrow-left', 'undo-2', 'send']);
+// Стрелка «куда» внутри текста тоста: справа налево она смотрит влево.
+const _fwdArrow = () => document.documentElement.dir === 'rtl' ? '←' : '→';
 function icon(name, size = 16) {
   const d = ICONS[name];
   if (!d) return '';
-  return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  return `<svg class="ic${_ICON_DIR.has(name) ? ' ic-dir' : ''}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 }
 // Fills every <span data-ic="name"> in static markup, so the HTML stays readable
 // instead of carrying inline SVG. Safe to call repeatedly.
@@ -20033,11 +20089,14 @@ function _loadMapsData() {
 // Названия мест и городов на языке интерфейса: свой файл на язык, только отличия от
 // английского (build-maps-data.py). Нет файла или нет названия - английское, как было.
 let _mapsNames = { lang: 'en', p: {}, a: {} }, _mapsNamesP = null;
+const _MAPS_NAMES_LANGS = new Set(['ru', 'uk', 'ka', 'es', 'fr', 'de', 'it']);
 function _mapsNamesLoad() {
   // Английский сбрасывает и промис (проверка 28 ноя, #114): после EN и обратно отдавался старый выполненный
   // промис, а словари оставались пустыми английскими. Сбой загрузки не запоминается (#120): пустые словари
   // без языка, и следующий показ спросит снова.
-  if (_lang === 'en') { _mapsNames = { lang: 'en', p: {}, a: {} }; _mapsNamesP = null; return Promise.resolve(); }
+  // Файл названий есть не у всех языков (pt, tr, ja, he, ar пока без него): без файла - английские
+  // имена сразу, а не 404 при каждом показе карты (13 дек). Новый файл - добавить язык сюда.
+  if (_lang === 'en' || !_MAPS_NAMES_LANGS.has(_lang)) { _mapsNames = { lang: 'en', p: {}, a: {} }; _mapsNamesP = null; return Promise.resolve(); }
   if (_mapsNames.lang === _lang) return Promise.resolve();
   if (_mapsNamesP && _mapsNamesP.lang === _lang) return _mapsNamesP;
   const lang = _lang;
@@ -20103,6 +20162,9 @@ function _mapsFeatures() {
 
 // OpenFreeMap positron, перекрашенный в цвета Cinemail - тот же приём, что в макете
 // docs/mockups/lisbon-screens.html. Иконки POI спрятаны: на карте мест съёмок они шум.
+// ИВРИТ И АРАБСКИЙ НА КАРТЕ - ПО-АНГЛИЙСКИ (13 дек). MapLibre без отдельного модуля (mapbox-gl-rtl-text)
+// пишет буквы справа налево задом наперёд: «דנלניפ» вместо «פינלנד». Пока модуля нет, подписи на английском.
+function _mapsLabelLang() { return (_lang === 'he' || _lang === 'ar') ? 'en' : _lang; }
 function _mapsPaint(map) {
   for (const l of map.getStyle().layers) {
     const id = l.id;
@@ -20125,7 +20187,7 @@ function _mapsPaint(map) {
         // несут name:<язык> для всех восьми наших; нет перевода - латиница, потом местное.
         // Подменяем только подпись-название; номер дороги и прочее не трогаем.
         if (/"name/.test(JSON.stringify(map.getLayoutProperty(id, 'text-field') || '')))
-          map.setLayoutProperty(id, 'text-field', ['coalesce', ['get', 'name:' + _lang], ['get', 'name:latin'], ['get', 'name']]);
+          map.setLayoutProperty(id, 'text-field', ['coalesce', ['get', 'name:' + _mapsLabelLang()], ['get', 'name:latin'], ['get', 'name']]);
       }
     } catch (e) {}
   }
@@ -20313,7 +20375,7 @@ function _mapsIdle() {
         <div class="maps-place-m">${v[4] ? escapeHtml(String(v[4])) : ''}</div></div>
         <button class="maps-x" onclick="_mapsPush();_mapsShowAll()" aria-label="${escapeHtml(t('maps_all'))}">${icon('x', 18)}</button></div>
       ${v[0].map(i => row(i, 0)).join('')}${v[1].map(i => row(i, 1)).join('')}
-      ${(also => also.length ? `<div class="maps-more">${escapeHtml(t('maps_also'))}: ${also.map(escapeHtml).join(', ')}</div>` : '')(_mapsAlso(v))}`);
+      ${(also => also.length ? `<div class="maps-more">${escapeHtml(t('maps_also'))}: <bdi>${also.map(escapeHtml).join(', ')}</bdi></div>` : '')(_mapsAlso(v))}`);
     return;
   }
   _mapsSheet(`${_mapsBackHTML()}<div class="maps-hint">${escapeHtml(t('maps_stats').replace('{f}', Object.keys(d.f).length.toLocaleString(_tmdbLang())).replace('{p}', d.p.length.toLocaleString(_tmdbLang())))}<br>${escapeHtml(t('maps_hint'))}</div>${_mapsLegend()}`);
@@ -20734,9 +20796,9 @@ async function _renderDetailLocations(id, type) {
     .slice(0, 6).map(i => escapeHtml(_placeName(i))).join(', ');
   const parts = [];
   if (v[0].length) parts.push(`<div class="crew-val">${names(v[0])}${v[0].length > 6 ? ` <span style="color:var(--muted)">+${v[0].length - 6}</span>` : ''}</div>`);
-  if (v[1].length) parts.push(`<div class="crew-val" style="color:var(--muted)">${escapeHtml(t('maps_per_wiki'))}: ${names(v[1])}${v[1].length > 6 ? ` +${v[1].length - 6}` : ''}</div>`);
+  if (v[1].length) parts.push(`<div class="crew-val" style="color:var(--muted)">${escapeHtml(t('maps_per_wiki'))}: <bdi>${names(v[1])}${v[1].length > 6 ? ` +${v[1].length - 6}` : ''}</bdi></div>`);
   const also = _mapsAlso(v);
-  if (also.length) parts.push(`<div class="crew-val" style="color:var(--muted)">${escapeHtml(t('maps_also'))}: ${also.slice(0, 6).map(escapeHtml).join(', ')}</div>`);
+  if (also.length) parts.push(`<div class="crew-val" style="color:var(--muted)">${escapeHtml(t('maps_also'))}: <bdi>${also.slice(0, 6).map(escapeHtml).join(', ')}</bdi></div>`);
   if (!parts.length) return;
   const onMap = (v[0].length || v[1].length)
     ? `<button class="maps-onmap" onclick="_mapsOpenFilm('${escapeJsAttr(key)}')">${icon('map-pin', 14)} ${escapeHtml(t('maps_on_map'))}</button>` : '';
